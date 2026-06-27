@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Pluggable Connector Layer — SoD Assessment Platform</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    --primary:    #3B82F6;
+    --accent:     #A855F7; /* Connector Accent */
+    --navy:       #070A13;
+    --navy-lt:    #0D1221;
+    --teal:       #0EA5A0;
+    --teal-lt:    rgba(14, 165, 160, 0.05);
+    --orange:     #E8752A;
+    --orange-lt:  rgba(232, 117, 42, 0.05);
+    --slate:      #8E9BAE;
+    --border:     rgba(255, 255, 255, 0.06);
+    --bg-code:    #0A0E1A;
+    --bg-page:    #070A13;
+    --bg-card:    rgba(13, 18, 33, 0.6);
+    --text:       #F3F4F6;
+    --text-muted: #8E9BAE;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family:'Inter',sans-serif;
+    font-size:14px;
+    line-height:1.7;
+    color:var(--text);
+    background:var(--bg-page);
+    position: relative;
+  }
+
+  /* Grid Overlay background */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background-image: 
+      linear-gradient(rgba(255, 255, 255, 0.012) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.012) 1px, transparent 1px);
+    background-size: 50px 50px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* COVER */
+  .cover {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--navy-lt) 100%);
+    color:#fff; padding:70px 90px; min-height:100vh;
+    display:flex; flex-direction:column; justify-content:space-between;
+    page-break-after:always; position:relative; overflow:hidden;
+  }
+  .cover::before {
+    content:''; position:absolute; top:-180px; right:-180px;
+    width:560px; height:560px; border-radius:50%;
+    background:radial-gradient(circle,rgba(168,85,247,.15) 0%,transparent 70%);
+  }
+  .cover::after {
+    content:''; position:absolute; bottom:-120px; left:-120px;
+    width:460px; height:460px; border-radius:50%;
+    background:radial-gradient(circle,rgba(14,165,160,.12) 0%,transparent 70%);
+  }
+  .cover-top { display:flex; align-items:center; gap:14px; z-index:1; }
+  .cover-badge {
+    background:var(--primary); color:#fff;
+    padding:6px 16px; border-radius:5px;
+    font-size:11px; font-weight:700; letter-spacing:.1em;
+  }
+  .cover-ver { opacity:.55; font-size:12px; font-weight:500; }
+  .cover-body { z-index:1; }
+  .cover-eyebrow {
+    font-size:11px; font-weight:700; letter-spacing:.18em;
+    text-transform:uppercase; color:var(--accent); margin-bottom:18px;
+  }
+  .cover h1 { font-size:46px; font-weight:800; line-height:1.12; letter-spacing:-.5px; }
+  .cover h1 span { color:var(--accent); }
+  .cover-sub { font-size:20px; font-weight:300; opacity:.75; margin-top:12px; margin-bottom:52px; }
+  .cover-pills { display:flex; gap:14px; flex-wrap:wrap; margin-bottom:40px; }
+  .pill {
+    background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.18);
+    border-radius:999px; padding:8px 20px; font-size:13px; font-weight:500;
+  }
+  .pill.active { background:var(--teal); border-color:var(--teal); }
+  .cover-meta {
+    display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:10px;
+  }
+  .meta-item {
+    background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12);
+    border-radius:10px; padding:16px 20px;
+  }
+  .meta-item label { font-size:10px; font-weight:600; letter-spacing:.12em; text-transform:uppercase; opacity:.5; display:block; margin-bottom:4px; }
+  .meta-item span  { font-size:14px; font-weight:600; }
+  .cover-foot { font-size:12px; opacity:.4; z-index:1; border-top:1px solid rgba(255,255,255,.1); padding-top:18px; display:flex; justify-content:space-between; }
+
+  /* LAYOUT */
+  .page { max-width:1060px; margin:0 auto; padding:0; }
+
+  /* APPROACH HEADER */
+  .approach-header {
+    padding:60px 80px 0;
+    display:flex; align-items:center; gap:24px;
+  }
+  .approach-number {
+    width:64px; height:64px; border-radius:16px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:26px; font-weight:800; color:#fff; flex-shrink:0;
+  }
+  .ap1 { background:linear-gradient(135deg,var(--teal) 0%,#0C8480 100%); }
+  .ap2 { background:linear-gradient(135deg,var(--orange) 0%,var(--primary) 100%); }
+  .approach-title h2 { font-size:28px; font-weight:700; color:#fff; }
+  .approach-title p  { font-size:14px; color:var(--text-muted); margin-top:4px; }
+
+  /* SECTIONS */
+  .section { padding:44px 80px; border-bottom:1px solid var(--border); background:var(--bg-card); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); position:relative; }
+  .section:nth-child(even) { background:rgba(13, 18, 33, 0.7); }
+  .section h3 { font-size:17px; font-weight:700; color:#fff; margin:32px 0 14px; padding-left:14px; border-left:3px solid var(--accent); }
+  .section h4 { font-size:13px; font-weight:700; color:#fff; margin:22px 0 10px; text-transform:uppercase; letter-spacing:.07em; }
+  p { margin-bottom:14px; color:var(--text-muted); line-height:1.75; }
+
+  /* FLOW DIAGRAM */
+  .flow-wrap {
+    background:var(--bg-code); border-radius:14px;
+    overflow:hidden; margin:22px 0;
+    box-shadow:0 6px 30px rgba(0,0,0,.18);
+  }
+  .flow-header {
+    background:rgba(255,255,255,.06);
+    padding:10px 20px;
+    display:flex; justify-content:space-between; align-items:center;
+    border-bottom:1px solid rgba(255,255,255,.07);
+  }
+  .flow-label { font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:600; color:var(--accent); letter-spacing:.1em; text-transform:uppercase; }
+  .flow-dots { display:flex; gap:6px; }
+  .flow-dots span { width:10px; height:10px; border-radius:50%; }
+  .flow-dots span:nth-child(1) { background:#FF5F57; }
+  .flow-dots span:nth-child(2) { background:#FEBC2E; }
+  .flow-dots span:nth-child(3) { background:#28C840; }
+  pre {
+    margin:0; padding:24px 26px; overflow-x:auto;
+    font-family:'JetBrains Mono',monospace; font-size:12.5px;
+    line-height:1.65; color:#E2E8F0;
+  }
+  .kw  { color:#7DD3FC; }
+  .str { color:#86EFAC; }
+  .cm  { color:#6B7280; font-style:italic; }
+  .fn  { color:#FDE68A; }
+  .num { color:#F9A8D4; }
+  .hl  { color:#FB923C; }
+
+  /* TABLES */
+  .table-wrap { overflow-x:auto; margin:18px 0; border-radius:10px; border: 1px solid var(--border); box-shadow:0 4px 12px rgba(0,0,0,.15); }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; background:rgba(13, 18, 33, 0.4); }
+  thead { background:rgba(255, 255, 255, 0.02); color:#fff; }
+  thead th { padding:14px 18px; text-align:left; font-size:11.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); border-bottom:1px solid var(--border); }
+  tbody tr { border-bottom:1px solid var(--border); transition: background 0.2s ease; }
+  tbody tr:hover { background:rgba(255,255,255,0.03); }
+  tbody td { padding:11px 18px; vertical-align:top; color:var(--text-muted); }
+  tbody td:first-child { font-weight:600; color:#fff; }
+  code.i { background:rgba(255, 255, 255, 0.04); color:var(--accent); padding:2px 7px; border-radius:4px; font-family:'JetBrains Mono',monospace; font-size:12px; border:1px solid rgba(255, 255, 255, 0.06); }
+
+  /* CALLOUTS */
+  .callout { border-radius:10px; padding:18px 22px; border-left:4px solid; margin:18px 0; }
+  .callout.info  { background:rgba(59, 130, 246, 0.05); border-color:#3B82F6; }
+  .callout.teal  { background:rgba(14, 165, 160, 0.05); border-color:#0EA5A0; }
+  .callout.warn  { background:rgba(245, 158, 11, 0.05); border-color:#F59E0B; }
+  .callout-title { font-weight:700; font-size:13px; margin-bottom:5px; }
+  .callout.info  .callout-title { color:#60A5FA; }
+  .callout.teal  .callout-title { color:#2DD4BF; }
+  .callout.warn  .callout-title { color:#FBBF24; }
+  .callout p     { font-size:13.5px; color:var(--text-muted); margin:0; }
+
+  /* STEP CARDS */
+  .steps { display:grid; grid-template-columns:1fr; gap:12px; margin:22px 0; }
+  .step { display:flex; gap:18px; background:var(--bg-card); border:1px solid var(--border); border-radius:12px; padding:18px 22px; align-items:flex-start; box-shadow:0 4px 12px rgba(0,0,0,.1); transition: all 0.3s; }
+  .step:hover { border-color:var(--accent); }
+  .step-num { width:36px; height:36px; border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:15px; font-weight:700; color:#fff; flex-shrink:0; }
+  .s1 .step-num { background:var(--teal); }
+  .s2 .step-num { background:var(--orange); }
+  .step-body { flex:1; }
+  .step-title { font-weight:700; font-size:14.5px; color:#fff; margin-bottom:5px; }
+  .step-desc  { font-size:13.5px; color:var(--text-muted); margin:0; }
+
+  /* COMPARISON */
+  .compare-grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin:22px 0; }
+  .compare-card { border-radius:12px; padding:24px; border:2px solid; background:rgba(13, 18, 33, 0.4); }
+  .compare-card.ap1 { border-color:var(--teal); }
+  .compare-card.ap2 { border-color:var(--orange); }
+  .compare-card h4 { margin:0 0 14px; color:#fff; }
+  .compare-card.ap1 h4 { color:var(--teal); }
+  .compare-card.ap2 h4 { color:var(--orange); }
+  .check-list { list-style:none; }
+  .check-list li { font-size:13px; color:var(--slate); padding:5px 0; display:flex; gap:8px; }
+  .check-list li::before { content:'✓'; color:var(--teal); font-weight:700; flex-shrink:0; }
+  .compare-card.ap2 .check-list li::before { color:var(--orange); }
+
+  /* VERDICT BANNER */
+  .verdict {
+    background:linear-gradient(135deg,var(--navy) 0%,var(--navy-lt) 100%);
+    color:#fff; padding:40px 80px; text-align:center;
+    margin-top:0;
+  }
+  .verdict h2 { font-size:26px; font-weight:700; margin-bottom:14px; }
+  .verdict p  { opacity:.75; max-width:640px; margin:0 auto; }
+  .verdict-chips { display:flex; justify-content:center; gap:16px; margin-top:22px; flex-wrap:wrap; }
+  .vchip { background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.2); border-radius:999px; padding:8px 22px; font-size:13px; font-weight:600; }
+  .vchip.hl { background:var(--accent); border-color:var(--accent); }
+
+  /* SEPARATOR */
+  .approach-divider {
+    height:6px;
+    background:linear-gradient(90deg,var(--teal) 0%,var(--navy-lt) 100%);
+  }
+  .approach-divider.ap2 {
+    background:linear-gradient(90deg,var(--orange) 0%,var(--primary) 100%);
+  }
+
+  /* FOOTER */
+  .doc-footer { background:var(--navy); color:rgba(255,255,255,.5); padding:26px 80px; display:flex; justify-content:space-between; font-size:12px; }
+
+  .xref-bar { background: var(--navy-lt); padding: 20px 80px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; border-bottom: 3px solid var(--accent); }
+  .xref-label { font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .08em; margin-right: 12px; }
+  .xref-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; transition: color .2s; display: inline-flex; align-items: center; padding: 6px 12px; border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; background: rgba(255,255,255,0.03); }
+  .xref-link:hover { color: #fff; border-color: rgba(255,255,255,0.4); background: rgba(255,255,255,0.08); }
+  .xref-link.active { color: #fff; background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.6); font-weight: 700; }
+
+  @media print {
+    .cover { min-height:auto; page-break-after:always; padding:50px 60px; }
+    .section { padding:32px 50px; }
+    .approach-header { padding:40px 50px 0; }
+    pre { font-size:11px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════ COVER ══════════════════════════════ -->
+<div class="cover">
+  <div class="cover-top">
+    <div class="cover-badge">ORACLE CLOUD · OCI</div>
+    <span class="cover-ver">Technical Design · v1.0</span>
+  </div>
+
+  <div class="cover-body">
+    <div class="cover-eyebrow">SoD Assessment Platform · Connector Layer</div>
+    <h1>Pluggable Connector Layer<br/><span>Two Best-Fit Approaches</span></h1>
+    <div class="cover-sub">Scheduled &amp; Manual — Production Implementation</div>
+
+    <div class="cover-pills">
+      <div class="pill active">✅ Approach 1 — Scheduled</div>
+      <div class="pill active">✅ Approach 2 — Manual</div>
+      <div class="pill">OCI Functions</div>
+      <div class="pill">DBMS_SCHEDULER</div>
+      <div class="pill">OCI API Gateway</div>
+      <div class="pill">Zero Re-Architecture</div>
+    </div>
+
+    <div class="cover-meta">
+      <div class="meta-item"><label>Document</label><span>Connector Layer Design</span></div>
+      <div class="meta-item"><label>Status</label><span>✅ Production Ready</span></div>
+      <div class="meta-item"><label>Platform</label><span>Oracle Cloud Infrastructure</span></div>
+      <div class="meta-item"><label>Scheduled Trigger</label><span>DBMS_SCHEDULER + OCI Queue</span></div>
+      <div class="meta-item"><label>Manual Trigger</label><span>REST API + OCI API Gateway</span></div>
+      <div class="meta-item"><label>Updated</label><span>June 2026</span></div>
+    </div>
+  </div>
+
+  <div class="cover-foot">
+    <span>Confidential — Client Delivery</span>
+    <span>Pluggable · Retryable · Zero-Trust · OCI-Native</span>
+  </div>
+</div>
+
+<!-- ═══════ CROSS-REFERENCE BAR ═══════ -->
+<div class="xref-bar">
+  <span class="xref-label">Related Documents</span>
+  <a class="xref-link" href="index.html">🏠 Home Portal</a>
+  <a class="xref-link" href="SOD_Ingestion_Architecture_Design_Document.html">📄 Ingestion Architecture</a>
+  <a class="xref-link active" href="#">🔌 Connector Layer Design</a>
+  <a class="xref-link" href="SOD_UseCases_Implementation.html">⚙️ Use Cases Reference</a>
+  <a class="xref-link" href="SOD_UseCase_A_Implementation_Process.html">🏆 Use Case A Process</a>
+</div>
+
+
+
+<!-- ══════════════════════════════ UNIVERSAL INTERFACE ══════════════════════════════ -->
+<div class="section" style="padding:60px 80px;">
+  <div style="font-size:11px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--primary);margin-bottom:8px;">Foundation</div>
+  <h2 style="font-size:28px;font-weight:700;color:var(--navy);">Universal Connector Interface</h2>
+  <div style="width:48px;height:3px;background:linear-gradient(90deg,var(--primary),var(--accent));border-radius:2px;margin:14px 0 24px;"></div>
+
+  <p>Before the two trigger approaches, every connector — regardless of data source — implements the same three-method interface. This is what makes the layer truly pluggable: the entire pipeline only ever calls <code class="i">validate()</code>, <code class="i">extract()</code>, and <code class="i">close()</code>. The trigger method (scheduled vs manual) is completely separate from what the connector does.</p>
+
+  <div class="flow-wrap">
+    <div class="flow-header"><span class="flow-label">Python — connector_base.py</span><div class="flow-dots"><span></span><span></span><span></span></div></div>
+    <pre><span class="cm"># Every connector inherits this — REST API, Flat File, DB, Extract Service</span>
+<span class="kw">from</span> abc <span class="kw">import</span> ABC, abstractmethod
+<span class="kw">from</span> dataclasses <span class="kw">import</span> dataclass, field
+<span class="kw">from</span> typing <span class="kw">import</span> Iterator, Optional
+<span class="kw">from</span> datetime <span class="kw">import</span> datetime
+
+<span class="kw">@dataclass</span>
+<span class="kw">class</span> <span class="fn">ConnectorConfig</span>:
+    connector_id:   str       <span class="cm"># "fusion-hcm-roles"</span>
+    source_type:    str       <span class="cm"># REST | FILE | OBJECT_STORAGE | DATABASE | EXTRACT</span>
+    environment:    str       <span class="cm"># PROD | UAT</span>
+    run_id:         str       <span class="cm"># unique per execution (UUID)</span>
+    run_mode:       str       <span class="cm"># FULL | INCREMENTAL</span>
+    credential_ref: str       <span class="cm"># OCI Vault secret OCID — never a plaintext password</span>
+    params:         dict = field(default_factory=dict)
+    watermark:      Optional[str] = None  <span class="cm"># high-watermark for incremental loads</span>
+
+<span class="kw">@dataclass</span>
+<span class="kw">class</span> <span class="fn">ConnectorRecord</span>:
+    source_id:    str          <span class="cm"># which connector produced this</span>
+    run_id:       str
+    entity_type:  str          <span class="cm"># USER | ROLE | PRIVILEGE | CONFIG | ASSIGNMENT</span>
+    entity_key:   str          <span class="cm"># business natural key</span>
+    payload:      dict         <span class="cm"># raw extracted fields</span>
+    extracted_at: datetime
+    checksum:     Optional[str] = None  <span class="cm"># SHA256 for idempotency</span>
+
+<span class="kw">class</span> <span class="fn">BaseConnector</span>(ABC):
+    <span class="str">"""Pipeline calls: validate() → extract() → close(). Nothing else."""</span>
+
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, config: ConnectorConfig):
+        self.config = config
+
+    <span class="kw">def</span> <span class="fn">validate</span>(self) -> None:
+        <span class="str">"""Pre-flight: verify connectivity. Raises on failure."""</span>
+        <span class="kw">pass</span>
+
+    <span class="kw">@abstractmethod</span>
+    <span class="kw">def</span> <span class="fn">extract</span>(self) -> Iterator[ConnectorRecord]:
+        <span class="str">"""Yield records as a stream. Never load full dataset into memory."""</span>
+        ...
+
+    <span class="kw">def</span> <span class="fn">close</span>(self) -> None:
+        <span class="str">"""Release connections, temp files, etc."""</span>
+        <span class="kw">pass</span>
+
+    <span class="kw">def</span> <span class="fn">_get_secret</span>(self, secret_ocid: str) -> str:
+        <span class="str">"""Fetch credential from OCI Vault — Resource Principal, no stored passwords."""</span>
+        <span class="kw">import</span> oci, base64
+        signer = oci.auth.signers.<span class="fn">get_resource_principals_signer</span>()
+        sc = oci.secrets.<span class="fn">SecretsClient</span>(config={}, signer=signer)
+        bundle = sc.<span class="fn">get_secret_bundle</span>(secret_id=secret_ocid)
+        <span class="kw">return</span> base64.<span class="fn">b64decode</span>(bundle.data.secret_bundle_content.content).<span class="fn">decode</span>()</pre>
+  </div>
+
+  <div class="callout teal">
+    <div class="callout-title">Why This Matters</div>
+    <p>Adding a new data source — whether Oracle Fusion REST API, Workday, SAP, a flat file, or a direct DB — means writing one Python class that inherits <code class="i">BaseConnector</code>. The scheduled and manual trigger pipelines don't change at all. The connector is registered in one SQL row in <code class="i">sod_connector_registry</code> and it's live.</p>
+  </div>
+</div>
+
+<!-- ══════════════════════════════ APPROACH 1 ══════════════════════════════ -->
+<div class="approach-divider"></div>
+
+<div class="approach-header">
+  <div class="approach-number ap1">1</div>
+  <div class="approach-title">
+    <h2>Scheduled: DBMS_SCHEDULER → OCI Queue → OCI Function</h2>
+    <p>ADB-owned scheduling, fully retryable via OCI Queue, zero external cron infrastructure</p>
+  </div>
+</div>
+
+<div class="section">
+  <h3>Why This Is the Best Scheduled Approach</h3>
+
+  <div class="compare-grid">
+    <div class="compare-card ap1">
+      <h4>✅ Chosen: DBMS_SCHEDULER + OCI Queue</h4>
+      <ul class="check-list">
+        <li>Schedule lives in ADB — DBA-owned, SQL-managed, version-controlled</li>
+        <li>OCI Queue decouples scheduling from execution — each run is retryable</li>
+        <li>If the OCI Function fails, queue auto-retries — no lost jobs</li>
+        <li>Incremental loads supported via ADB high-watermark table</li>
+        <li>Full audit log in ADB: who ran what, when, how many rows</li>
+        <li>Matches existing architecture (OCI Queue already in place)</li>
+        <li>No external orchestration service (no OCI Data Integration, no Airflow)</li>
+      </ul>
+    </div>
+    <div class="compare-card ap2">
+      <h4>❌ Rejected: OCI Scheduler (native OCI trigger)</h4>
+      <ul class="check-list">
+        <li style="color:var(--text-muted)">Managed by OCI console, not ADB — harder to version-control</li>
+        <li style="color:var(--text-muted)">No built-in retry for connector failures</li>
+        <li style="color:var(--text-muted)">Separate service to manage alongside the database</li>
+        <li style="color:var(--text-muted)">No native high-watermark or incremental state management</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>Architecture Flow — Scheduled</h3>
+
+  <div class="flow-wrap">
+    <div class="flow-header"><span class="flow-label">Scheduled Connector Pipeline</span><div class="flow-dots"><span></span><span></span><span></span></div></div>
+    <pre>
+ADB — DBMS_SCHEDULER (cron)
+│  Runs: prc_emit_connector_runs()
+│  Reads: sod_connector_registry WHERE schedule_cron IS NOT NULL
+│  Writes: run record to sod_connector_run_log (status = QUEUED)
+│
+│  put_messages() ──→  OCI Queue: sod-connector-queue
+│                       visibility_timeout  = 600s (10 min window)
+│                       max_delivery_count  = 3
+│                       dead_letter_queue   → sod-connector-dlq
+│
+◀──────────────────────  OCI Function: sod-connector-processor  (256MB · 300s)
+                          │  Polls queue (long-poll, 30s timeout)
+                          │  Reads message: { connectorId, runId, runMode }
+                          │  Loads ConnectorRegistry → gets correct class
+                          │  Calls: validate() → extract() → stream to ADB
+                          │  Updates: sod_connector_run_log (status = SUCCESS)
+                          │  ACK: delete_message()   ← SUCCESS
+                          │  NACK: let visibility expire ← FAILURE → queue retries
+                          │
+                          ▼  (after 3 failures)
+                   OCI Queue: sod-connector-dlq
+                          │  CRITICAL alarm fires → OCI Notification email
+                          │  File moved to error/ prefix in Object Storage
+                          ▼
+                   Operator reviews run log in ADB
+                   EXEC prc_run_connector('fusion-hcm-roles','FULL','MANUAL:rerun');</pre>
+  </div>
+
+  <h3>Step 1 — ADB Connector Registry Table</h3>
+
+  <div class="flow-wrap">
+    <div class="flow-header"><span class="flow-label">SQL — Connector Registry Schema</span><div class="flow-dots"><span></span><span></span><span></span></div></div>
+    <pre><span class="cm">-- One row per connector. Adding a new source = one INSERT. Zero code changes to pipeline.</span>
+<span class="kw">CREATE TABLE</span> sod_connector_registry (
+    connector_id        <span class="kw">VARCHAR2</span>(<span class="num">100</span>)  <span class="kw">PRIMARY KEY</span>,
+    display_name        <span class="kw">VARCHAR2</span>(<span class="num">255</span>) <span class="kw">NOT NULL</span>,
+    source_type         <span class="kw">VARCHAR2</span>(<span class="num">30</span>)  <span class="kw">NOT NULL</span>
+                        <span class="kw">CHECK</span> (source_type <span class="kw">IN</span> (<span class="str">'REST_API'</span>,<span class="str">'FLAT_FILE'</span>,<span class="str">'OBJECT_STORAGE'</span>,<span class="str">'DATABASE'</span>,<span class="str">'EXTRACT'</span>)),
+    connector_class     <span class="kw">VARCHAR2</span>(<span class="num">255</span>) <span class="kw">NOT NULL</span>,     <span class="cm">-- Python class path</span>
+    credential_secret   <span class="kw">VARCHAR2</span>(<span class="num">500</span>),               <span class="cm">-- OCI Vault secret OCID</span>
+    config_json         <span class="kw">CLOB</span>,                        <span class="cm">-- connector-specific params</span>
+    schedule_cron       <span class="kw">VARCHAR2</span>(<span class="num">100</span>),               <span class="cm">-- NULL = manual only</span>
+    run_mode_default    <span class="kw">VARCHAR2</span>(<span class="num">20</span>)  <span class="kw">DEFAULT</span> <span class="str">'INCREMENTAL'</span>
+                        <span class="kw">CHECK</span> (run_mode_default <span class="kw">IN</span> (<span class="str">'FULL'</span>,<span class="str">'INCREMENTAL'</span>)),
+    last_watermark      <span class="kw">VARCHAR2</span>(<span class="num">500</span>),               <span class="cm">-- high-watermark for incremental</span>
+    last_successful_run <span class="kw">TIMESTAMP</span>,
+    is_active           <span class="kw">VARCHAR2</span>(<span class="num">1</span>)   <span class="kw">DEFAULT</span> <span class="str">'Y'</span>  <span class="kw">CHECK</span> (is_active <span class="kw">IN</span> (<span class="str">'Y'</span>,<span class="str">'N'</span>)),
+    created_at          <span class="kw">TIMESTAMP</span>     <span class="kw">DEFAULT SYSTIMESTAMP</span>
+);
+
+<span class="cm">-- Pre-seeded connectors for the SoD Assessment Platform</span>
+<span class="kw">INSERT ALL</span>
+<span class="kw">INTO</span> sod_connector_registry <span class="kw">VALUES</span> (
+    <span class="str">'fusion-hcm-roles'</span>, <span class="str">'Oracle Fusion HCM — Roles'</span>, <span class="str">'REST_API'</span>,
+    <span class="str">'connectors.fusion_hcm.FusionHCMRolesConnector'</span>,
+    <span class="str">'ocid1.vaultsecret...fusion-hcm-cred'</span>,
+    <span class="str">'{"host":"myco.fa.us2.oraclecloud.com"}'</span>,
+    <span class="str">'0 2 * * *'</span>, <span class="str">'INCREMENTAL'</span>, NULL, NULL, <span class="str">'Y'</span>, <span class="kw">SYSTIMESTAMP</span>
+)
+<span class="kw">INTO</span> sod_connector_registry <span class="kw">VALUES</span> (
+    <span class="str">'fusion-erp-users'</span>, <span class="str">'Oracle Fusion ERP — Users'</span>, <span class="str">'REST_API'</span>,
+    <span class="str">'connectors.fusion_erp.FusionERPUsersConnector'</span>,
+    <span class="str">'ocid1.vaultsecret...fusion-erp-cred'</span>,
+    <span class="str">'{"host":"myco.fa.us2.oraclecloud.com"}'</span>,
+    <span class="str">'30 2 * * *'</span>, <span class="str">'INCREMENTAL'</span>, NULL, NULL, <span class="str">'Y'</span>, <span class="kw">SYSTIMESTAMP</span>
+)
+<span class="kw">INTO</span> sod_connector_registry <span class="kw">VALUES</span> (
+    <span class="str">'flat-file-csv'</span>, <span class="str">'Manual Flat File Upload'</span>, <span class="str">'FLAT_FILE'</span>,
+    <span class="str">'connectors.flat_file.FlatFileCsvConnector'</span>,
+    NULL,  <span class="cm">-- no credential needed for Object Storage (Resource Principal)</span>
+    <span class="str">'{"bucket":"landing-zone-assessment"}'</span>,
+    NULL,  <span class="cm">-- manual only</span>
+    <span class="str">'FULL'</span>, NULL, NULL, <span class="str">'Y'</span>, <span class="kw">SYSTIMESTAMP</span>
+)
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> DUAL;
+<span class="kw">COMMIT</span>;</pre>
+  </div>
+
+  <h3>Step 2 — DBMS_SCHEDULER Jobs</h3>
+
+  <div class="flow-wrap">
+    <div class="flow-header"><span class="flow-label">SQL — Scheduler Job Creation</span><div class="flow-dots"><span></span><span></span><span></span></div></div>
+    <pre><span class="cm">-- The scheduler reads the registry and enqueues run messages</span>
+<span class="cm">-- This runs daily at 02:00 UTC — emits one queue message per active connector</span>
+
+<span class="kw">CREATE OR REPLACE PROCEDURE</span> prc_emit_connector_runs <span class="kw">AS</span>
+    v_run_id        <span class="kw">VARCHAR2</span>(<span class="num">100</span>);
+    v_payload       <span class="kw">CLOB</span>;
+    v_now           <span class="kw">TIMESTAMP</span> := <span class="kw">SYSTIMESTAMP</span>;
+<span class="kw">BEGIN</span>
+    <span class="kw">FOR</span> c <span class="kw">IN</span> (
+        <span class="kw">SELECT</span> connector_id, run_mode_default, credential_secret, last_watermark
+        <span class="kw">FROM</span>   sod_connector_registry
+        <span class="kw">WHERE</span>  is_active = <span class="str">'Y'</span>
+        <span class="kw">AND</span>    schedule_cron <span class="kw">IS NOT NULL</span>
+    ) <span class="kw">LOOP</span>
+        v_run_id := <span class="fn">SYS_GUID</span>();
+
+        <span class="cm">-- Build queue message</span>
+        v_payload := <span class="fn">JSON_OBJECT</span>(
+            <span class="str">'connectorId'</span>   <span class="kw">VALUE</span> c.connector_id,
+            <span class="str">'runId'</span>         <span class="kw">VALUE</span> v_run_id,
+            <span class="str">'runMode'</span>       <span class="kw">VALUE</span> c.run_mode_default,
+            <span class="str">'watermark'</span>     <span class="kw">VALUE</span> <span class="fn">NVL</span>(c.last_watermark, <span class="str">'FULL'</span>),
+            <span class="str">'triggeredBy'</span>   <span class="kw">VALUE</span> <span class="str">'SCHEDULER'</span>,
+            <span class="str">'scheduledTime'</span> <span class="kw">VALUE</span> <span class="fn">TO_CHAR</span>(v_now, <span class="str">'YYYY-MM-DD"T"HH24:MI:SS"Z"'</span>)
+        );
+
+        <span class="cm">-- Enqueue via DBMS_CLOUD (Resource Principal → OCI Queue)</span>
+        DBMS_CLOUD.SEND_REQUEST(
+            credential_name => NULL,
+            uri             => <span class="str">'https://cell1.queue.messaging.ap-mumbai-1.oci.oraclecloud.com/20210201/queues/'</span>
+                            || <span class="str">'&lt;CONNECTOR_QUEUE_OCID&gt;/messages'</span>,
+            method          => DBMS_CLOUD.METHOD_POST,
+            body            => <span class="fn">UTL_RAW.CAST_TO_RAW</span>(<span class="fn">JSON_OBJECT</span>(<span class="str">'messages'</span> <span class="kw">VALUE</span>
+                                <span class="fn">JSON_ARRAY</span>(<span class="fn">JSON_OBJECT</span>(<span class="str">'content'</span> <span class="kw">VALUE</span> v_payload))))
+        );
+
+        <span class="cm">-- Audit log</span>
+        <span class="kw">INSERT INTO</span> sod_connector_run_log (connector_id, run_id, trigger_type, run_mode, status)
+        <span class="kw">VALUES</span> (c.connector_id, v_run_id, <span class="str">'SCHEDULED'</span>, c.run_mode_default, <span class="str">'QUEUED'</span>);
+    <span class="kw">END LOOP</span>;
+    <span class="kw">COMMIT</span>;
+<span class="kw">END</span> prc_emit_connector_runs;
+/
+
+<span class="cm">-- Create the scheduler job (runs at 02:00 UTC daily)</span>
+<span class="kw">BEGIN</span>
+    DBMS_SCHEDULER.<span class="fn">CREATE_JOB</span>(
+        job_name        => <span class="str">'SOD_CONNECTOR_DAILY_EMIT'</span>,
+        job_type        => <span class="str">'STORED_PROCEDURE'</span>,
+        job_action      => <span class="str">'prc_emit_connector_runs'</span>,
+        start_date      => <span class="fn">SYSTIMESTAMP</span>,
+        repeat_interval => <span class="str">'FREQ=DAILY; BYHOUR=2; BYMINUTE=0'</span>,
+        enabled         => <span class="kw">TRUE</span>,
+        comments        => <span class="str">'Emits OCI Queue messages for all scheduled connectors'</span>
+    );
+<span class="kw">END</span>;
+/
+
+<span class="cm">-- View all scheduled connector runs</span>
+<span class="kw">SELECT</span> job_name, enabled, last_start_date, next_run_date, state
+<span class="kw">FROM</span>   all_scheduler_jobs
+<span class="kw">WHERE</span>  job_name <span class="kw">LIKE</span> <span class="str">'SOD_%'</span>
+<span class="kw">ORDER BY</span> next_run_date;</pre>
+  </div>
+
+  <h3>Step 3 — OCI Function: sod-connector-processor (consumes queue)</h3>
+
+  <div class="flow-wrap">
+    <div class="flow-header"><span class="flow-label">Python — sod-connector-processor/func.py</span><div class="flow-dots"><span></span><span></span><span></span></div></div>
+    <pre><span class="kw">import</span> io, json, logging, os, uuid
+<span class="kw">import</span> oci
+<span class="kw">from</span> fdk <span class="kw">import</span> response
+<span class="kw">from</span> connector_registry <span class="kw">import</span> ConnectorRegistry
+<span class="kw">from</span> connector_base <span class="kw">import</span> ConnectorConfig
+<span class="kw">from</span> adb_loader <span class="kw">import</span> stream_to_adb   <span class="cm"># writes ConnectorRecord stream → ADB staging</span>
+
+logger = logging.<span class="fn">getLogger</span>(__name__)
+logger.<span class="fn">setLevel</span>(logging.INFO)
+
+QUEUE_OCID     = os.environ[<span class="str">"CONNECTOR_QUEUE_OCID"</span>]
+QUEUE_ENDPOINT = os.environ[<span class="str">"QUEUE_ENDPOINT"</span>]
+
+<span class="kw">def</span> <span class="fn">handler</span>(ctx, data: io.BytesIO = None):
+    signer = oci.auth.signers.<span class="fn">get_resource_principals_signer</span>()
+    qc     = oci.queue.<span class="fn">QueueClient</span>(config={}, service_endpoint=QUEUE_ENDPOINT, signer=signer)
+
+    <span class="cm"># Long-poll: wait up to 30s for a message</span>
+    msgs = qc.<span class="fn">get_messages</span>(
+        queue_id=QUEUE_OCID,
+        visibility_in_seconds=<span class="num">600</span>,  <span class="cm"># 10 min to process + ACK</span>
+        timeout_in_seconds=<span class="num">30</span>,
+        limit=<span class="num">1</span>
+    ).data.messages
+
+    <span class="kw">if not</span> msgs:
+        <span class="kw">return</span> <span class="fn">Response</span>(ctx, status_code=<span class="num">200</span>,
+                         response_data=json.<span class="fn">dumps</span>({<span class="str">"status"</span>: <span class="str">"idle"</span>}))
+
+    msg     = msgs[<span class="num">0</span>]
+    receipt = msg.receipt
+    payload = json.<span class="fn">loads</span>(msg.content)
+
+    connector_id = payload[<span class="str">"connectorId"</span>]
+    run_id       = payload[<span class="str">"runId"</span>]
+    run_mode     = payload.<span class="fn">get</span>(<span class="str">"runMode"</span>, <span class="str">"INCREMENTAL"</span>)
+    triggered_by = payload.<span class="fn">get</span>(<span class="str">"triggeredBy"</span>, <span class="str">"SCHEDULER"</span>)
+
+    ConnectorRegistry.<span class="fn">auto_discover</span>()   <span class="cm"># loads all /connectors/*.py</span>
+
+    config = <span class="fn">ConnectorConfig</span>(
+        connector_id   = connector_id,
+        source_type    = payload.<span class="fn">get</span>(<span class="str">"sourceType"</span>, <span class="str">""</span>),
+        environment    = os.environ.<span class="fn">get</span>(<span class="str">"ENVIRONMENT"</span>, <span class="str">"PROD"</span>),
+        run_id         = run_id,
+        run_mode       = run_mode,
+        credential_ref = payload.<span class="fn">get</span>(<span class="str">"credentialRef"</span>, <span class="str">""</span>),
+        params         = payload.<span class="fn">get</span>(<span class="str">"params"</span>, {}),
+        watermark      = payload.<span class="fn">get</span>(<span class="str">"watermark"</span>)
+    )
+
+    connector = ConnectorRegistry.<span class="fn">get</span>(connector_id, config)
+
+    <span class="kw">try</span>:
+        connector.<span class="fn">validate</span>()
+        records_loaded = <span class="fn">stream_to_adb</span>(connector.<span class="fn">extract</span>())  <span class="cm"># streams to ADB staging</span>
+
+        <span class="cm"># ✅ ACK — permanently removes message from queue</span>
+        qc.<span class="fn">delete_message</span>(queue_id=QUEUE_OCID, message_receipt=receipt)
+
+        logger.<span class="fn">info</span>(json.<span class="fn">dumps</span>({
+            <span class="str">"event"</span>: <span class="str">"connector_success"</span>, <span class="str">"connectorId"</span>: connector_id,
+            <span class="str">"runId"</span>: run_id, <span class="str">"rows"</span>: records_loaded,
+            <span class="str">"triggeredBy"</span>: triggered_by
+        }))
+        <span class="kw">return</span> <span class="fn">Response</span>(ctx, status_code=<span class="num">200</span>,
+                         response_data=json.<span class="fn">dumps</span>({<span class="str">"status"</span>: <span class="str">"success"</span>, <span class="str">"rows"</span>: records_loaded}))
+
+    <span class="kw">except</span> Exception <span class="kw">as</span> e:
+        <span class="cm"># ❌ NACK — do NOT delete; visibility expires; queue retries automatically</span>
+        <span class="cm"># After max_delivery_count (3) → auto-moved to DLQ → CRITICAL alarm fires</span>
+        logger.<span class="fn">error</span>(json.<span class="fn">dumps</span>({
+            <span class="str">"event"</span>: <span class="str">"connector_failure"</span>, <span class="str">"connectorId"</span>: connector_id,
+            <span class="str">"error"</span>: str(e), <span class="str">"retriesRemaining"</span>: <span class="num">3</span> - msg.delivery_count
+        }))
+        <span class="kw">return</span> <span class="fn">Response</span>(ctx, status_code=<span class="num">500</span>,
+                         response_data=json.<span class="fn">dumps</span>({<span class="str">"status"</span>: <span class="str">"failed"</span>}))
+    <span class="kw">finally</span>:
+        connector.<span class="fn">close</span>()</pre>
+  </div>
+
+  <h3>Step 4 — Incremental Watermark Management</h3>
+
+  <div class="flow-wrap">
+    <div class="flow-header"><span class="flow-label">SQL — Watermark update after successful run</span><div class="flow-dots"><span></span><span></span><span></span></div></div>
+    <pre><span class="cm">-- Called by adb_loader.py after successful stream_to_adb()</span>
+<span class="cm">-- Saves the new high-watermark so the NEXT incremental run picks up only new records</span>
+<span class="kw">UPDATE</span> sod_connector_registry
+<span class="kw">SET</span>    last_watermark      = p_new_watermark,          <span class="cm">-- e.g. "2026-06-25T02:00:00Z"</span>
+       last_successful_run = <span class="kw">SYSTIMESTAMP</span>
+<span class="kw">WHERE</span>  connector_id = p_connector_id;
+<span class="kw">COMMIT</span>;
+
+<span class="cm">-- Run log update</span>
+<span class="kw">UPDATE</span> sod_connector_run_log
+<span class="kw">SET</span>    status           = <span class="str">'SUCCESS'</span>,
+       records_extracted = p_records_total,
+       records_loaded    = p_records_loaded,
+       completed_at      = <span class="kw">SYSTIMESTAMP</span>
+<span class="kw">WHERE</span>  run_id = p_run_id;
+<span class="kw">COMMIT</span>;</pre>
+  </div>
+
+  <div class="callout teal">
+    <div class="callout-title">Scheduled Approach — Summary</div>
+    <p>DBMS_SCHEDULER (02:00 UTC) → <code class="i">prc_emit_connector_runs()</code> → OCI Queue message per connector → <code class="i">sod-connector-processor</code> Function → <code class="i">ConnectorRegistry.get(id)</code> → <code class="i">extract()</code> → ADB staging → ACK. Retry on failure. DLQ + alarm on exhaustion. Watermark updated after success.</p>
+  </div>
+</div>
+
+<!-- ══════════════════════════════ APPROACH 2 ══════════════════════════════ -->
+<div class="approach-divider ap2"></div>
+
+<div class="approach-header">
+  <div class="approach-number ap2">2</div>
+  <div class="approach-title">
+    <h2>Manual: REST API → OCI API Gateway → OCI Function</h2>
+    <p>Analyst or operator triggers any connector on demand via a secure HTTP endpoint — no SQL or console access needed</p>
+  </div>
+</div>
+
+<div class="section">
+  <h3>Why This Is the Best Manual Approach</h3>
+
+  <div class="compare-grid">
+    <div class="compare-card ap2">
+      <h4>✅ Chosen: REST API via OCI API Gateway</h4>
+      <ul class="check-list">
+        <li>No SQL Worksheet access required — any authorized user can trigger via HTTP</li>
+        <li>OCI API Gateway enforces IAM authentication — only authorized principals</li>
+        <li>Enqueues to the same OCI Queue as scheduled — identical retry / DLQ path</li>
+        <li>Returns run_id immediately (202 Accepted) — caller can poll status</li>
+        <li>Supports both full refresh and incremental override in the request body</li>
+        <li>API Gateway usage plans allow rate limiting and per-client quotas</li>
+        <li>Audit trail: triggered_by recorded in sod_connector_run_log</li>
+      </ul>
+    </div>
+    <div class="compare-card ap1" style="border-color:#CBD5E0;background:#F7F9FC;">
+      <h4 style="color:var(--slate);">❌ Rejected: SQL Worksheet manual EXEC</h4>
+      <ul class="check-list" style="--check-color:var(--slate);">
+        <li style="color:var(--text-muted)">Requires ADB SQL access — limits who can trigger</li>
+        <li style="color:var(--text-muted)">Not suitable for non-technical analysts or auditors</li>
+        <li style="color:var(--text-muted)">Not callable from external systems or UIs</li>
+        <li style="color:var(--text-muted)">No standard HTTP response — harder to integrate</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>Architecture Flow — Manual</h3>
+
+  <div class="flow-wrap">
+    <div class="flow-header"><span class="flow-label">Manual Connector Trigger Pipeline</span><div class="flow-dots"><span></span><span></span><span></span></div></div>
+    <pre>
+ANALYST / OPERATOR / EXTERNAL SYSTEM / WEB UI
+│
+│  POST /sod/v1/connectors/run
+│  Authorization: Bearer &lt;OCI_IAM_Token&gt;
+│  {
+│    "connectorId": "fusion-hcm-roles",
+│    "runMode":     "FULL",
+│    "triggeredBy": "analyst@company.com"
+│  }
+│
+▼
+OCI API Gateway — api.sod.company.com
+│  · Validates OCI IAM Bearer token
+│  · Enforces rate limits (e.g., 10 requests/min per client)
+│  · Routes POST /sod/v1/connectors/run → sod-manual-trigger Function
+│
+▼
+OCI Function: sod-manual-trigger  (128MB · 30s)
+│  · Validates connector_id exists in sod_connector_registry
+│  · Checks caller has permission for this connector
+│  · Generates run_id (UUID)
+│  · Enqueues to sod-connector-queue (same as scheduled)
+│  · Inserts into sod_connector_run_log (status = QUEUED)
+│  · Returns 202 Accepted: { "runId": "...", "status": "queued" }
+│
+▼
+OCI Queue: sod-connector-queue
+  (shared with scheduled runs — same retry + DLQ protection)
+│
+▼
+OCI Function: sod-connector-processor  (same as scheduled)
+│  · Processes message identically regardless of trigger source
+│  · trigger_type = 'MANUAL' recorded in run log
+│
+▼
+ADB — sod_connector_run_log
+  Caller polls: GET /sod/v1/runs/{runId}/status
+  Returns: { "status": "SUCCESS", "rows": 1482, "completedAt": "..." }</pre>
+  </div>
+
+  <h3>Step 1 — OCI API Gateway Setup</h3>
+
+  <div class="flow-wrap">
+    <div class="flow-header"><span class="flow-label">Bash — OCI CLI: API Gateway + Deployment</span><div class="flow-dots"><span></span><span></span><span></span></div></div>
+    <pre><span class="cm"># 1. Create the API Gateway</span>
+oci api-gateway gateway create   --compartment-id $COMPARTMENT_OCID   --display-name <span class="str">"sod-api-gateway"</span>   --endpoint-type PUBLIC   --subnet-id $PUBLIC_SUBNET_OCID
+
+<span class="cm"># 2. Create deployment with route definitions</span>
+oci api-gateway deployment create   --compartment-id $COMPARTMENT_OCID   --gateway-id $GATEWAY_OCID   --path-prefix <span class="str">"/sod/v1"</span>   --specification file://api_spec.json</pre>
+  </div>
+
+  <div class="flow-wrap">
+    <div class="flow-header"><span class="flow-label">JSON — api_spec.json (API Gateway Routes)</span><div class="flow-dots"><span></span><span></span><span></span></div></div>
+    <pre>{
+  <span class="str">"requestPolicies"</span>: {
+    <span class="str">"authentication"</span>: {
+      <span class="str">"type"</span>: <span class="str">"JWT_AUTHENTICATION"</span>,
+      <span class="str">"tokenHeader"</span>: <span class="str">"Authorization"</span>,
+      <span class="str">"tokenAuthScheme"</span>: <span class="str">"Bearer"</span>,
+      <span class="str">"isAnonymousAccessAllowed"</span>: false,
+      <span class="str">"publicKeys"</span>: {
+        <span class="str">"type"</span>: <span class="str">"REMOTE_JWKS"</span>,
+        <span class="str">"uri"</span>: <span class="str">"https://identity.oraclecloud.com/oauth2/v1/keys"</span>
+      }
+    },
+    <span class="str">"rateLimiting"</span>: {
+      <span class="str">"rateInRequestsPerSecond"</span>: 5,
+      <span class="str">"rateKey"</span>: <span class="str">"CLIENT_IP"</span>
+    }
+  },
+  <span class="str">"routes"</span>: [
+    {
+      <span class="str">"path"</span>: <span class="str">"/connectors/run"</span>,
+      <span class="str">"methods"</span>: [<span class="str">"POST"</span>],
+      <span class="str">"backend"</span>: {
+        <span class="str">"type"</span>: <span class="str">"ORACLE_FUNCTIONS_BACKEND"</span>,
+        <span class="str">"functionId"</span>: <span class="str">"&lt;MANUAL_TRIGGER_FUNC_OCID&gt;"</span>
+      }
+    },
+    {
+      <span class="str">"path"</span>: <span class="str">"/runs/{runId}/status"</span>,
+      <span class="str">"methods"</span>: [<span class="str">"GET"</span>],
+      <span class="str">"backend"</span>: {
+        <span class="str">"type"</span>: <span class="str">"ORACLE_FUNCTIONS_BACKEND"</span>,
+        <span class="str">"functionId"</span>: <span class="str">"&lt;RUN_STATUS_FUNC_OCID&gt;"</span>
+      }
+    },
+    {
+      <span class="str">"path"</span>: <span class="str">"/connectors"</span>,
+      <span class="str">"methods"</span>: [<span class="str">"GET"</span>],
+      <span class="str">"backend"</span>: {
+        <span class="str">"type"</span>: <span class="str">"ORACLE_FUNCTIONS_BACKEND"</span>,
+        <span class="str">"functionId"</span>: <span class="str">"&lt;LIST_CONNECTORS_FUNC_OCID&gt;"</span>
+      }
+    }
+  ]
+}</pre>
+  </div>
+
+  <h3>Step 2 — OCI Function: sod-manual-trigger</h3>
+
+  <div class="flow-wrap">
+    <div class="flow-header"><span class="flow-label">Python — sod-manual-trigger/func.py</span><div class="flow-dots"><span></span><span></span><span></span></div></div>
+    <pre><span class="kw">import</span> io, json, logging, os, uuid
+<span class="kw">import</span> oci, oracledb
+<span class="kw">from</span> fdk <span class="kw">import</span> response
+
+logger = logging.<span class="fn">getLogger</span>(__name__)
+
+QUEUE_OCID     = os.environ[<span class="str">"CONNECTOR_QUEUE_OCID"</span>]
+QUEUE_ENDPOINT = os.environ[<span class="str">"QUEUE_ENDPOINT"</span>]
+
+<span class="kw">def</span> <span class="fn">handler</span>(ctx, data: io.BytesIO = None):
+    <span class="kw">try</span>:
+        body         = json.<span class="fn">loads</span>(data.<span class="fn">getvalue</span>())
+        connector_id = body.<span class="fn">get</span>(<span class="str">"connectorId"</span>, <span class="str">""</span>).<span class="fn">strip</span>()
+        run_mode     = body.<span class="fn">get</span>(<span class="str">"runMode"</span>, <span class="str">"FULL"</span>)
+        triggered_by = body.<span class="fn">get</span>(<span class="str">"triggeredBy"</span>, <span class="str">"MANUAL_API"</span>)
+
+        <span class="cm"># ── Validation ──────────────────────────────────────</span>
+        <span class="kw">if not</span> connector_id:
+            <span class="kw">return</span> <span class="fn">_error</span>(ctx, <span class="num">400</span>, <span class="str">"connectorId is required"</span>)
+
+        <span class="kw">if</span> run_mode <span class="kw">not in</span> (<span class="str">"FULL"</span>, <span class="str">"INCREMENTAL"</span>):
+            <span class="kw">return</span> <span class="fn">_error</span>(ctx, <span class="num">400</span>, <span class="str">"runMode must be FULL or INCREMENTAL"</span>)
+
+        <span class="cm"># ── Verify connector registered and active ─────────</span>
+        registry_row = <span class="fn">lookup_connector</span>(connector_id)
+        <span class="kw">if not</span> registry_row:
+            <span class="kw">return</span> <span class="fn">_error</span>(ctx, <span class="num">404</span>,
+                f<span class="str">"Connector '{connector_id}' not found or inactive"</span>)
+
+        <span class="cm"># ── Enqueue run message ────────────────────────────</span>
+        run_id = str(uuid.<span class="fn">uuid4</span>())
+        payload = json.<span class="fn">dumps</span>({
+            <span class="str">"connectorId"</span>:   connector_id,
+            <span class="str">"runId"</span>:         run_id,
+            <span class="str">"runMode"</span>:       run_mode,
+            <span class="str">"triggeredBy"</span>:   triggered_by,
+            <span class="str">"credentialRef"</span>: registry_row[<span class="str">"credential_secret"</span>],
+            <span class="str">"params"</span>:        json.<span class="fn">loads</span>(registry_row[<span class="str">"config_json"</span>] <span class="kw">or</span> <span class="str">"{}"</span>),
+            <span class="str">"watermark"</span>:     registry_row[<span class="str">"last_watermark"</span>]
+                             <span class="kw">if</span> run_mode == <span class="str">"INCREMENTAL"</span> <span class="kw">else</span> None
+        })
+
+        signer = oci.auth.signers.<span class="fn">get_resource_principals_signer</span>()
+        qc = oci.queue.<span class="fn">QueueClient</span>(config={}, service_endpoint=QUEUE_ENDPOINT, signer=signer)
+        qc.<span class="fn">put_messages</span>(
+            queue_id=QUEUE_OCID,
+            put_messages_details=oci.queue.models.<span class="fn">PutMessagesDetails</span>(
+                messages=[oci.queue.models.<span class="fn">PutMessagesDetailsEntry</span>(content=payload)]
+            )
+        )
+
+        <span class="cm"># ── Audit log (write to ADB) ───────────────────────</span>
+        <span class="fn">log_run_start</span>(connector_id, run_id, <span class="str">"MANUAL"</span>, run_mode, triggered_by)
+
+        logger.<span class="fn">info</span>(json.<span class="fn">dumps</span>({
+            <span class="str">"event"</span>: <span class="str">"manual_trigger_accepted"</span>,
+            <span class="str">"connectorId"</span>: connector_id,
+            <span class="str">"runId"</span>: run_id, <span class="str">"triggeredBy"</span>: triggered_by
+        }))
+
+        <span class="cm"># ── 202 Accepted — return run_id for polling ───────</span>
+        <span class="kw">return</span> response.<span class="fn">Response</span>(ctx, status_code=<span class="num">202</span>,
+            response_data=json.<span class="fn">dumps</span>({
+                <span class="str">"status"</span>:      <span class="str">"accepted"</span>,
+                <span class="str">"runId"</span>:       run_id,
+                <span class="str">"connectorId"</span>: connector_id,
+                <span class="str">"runMode"</span>:     run_mode,
+                <span class="str">"statusUrl"</span>:   f<span class="str">"/sod/v1/runs/{run_id}/status"</span>
+            }))
+
+    <span class="kw">except</span> Exception <span class="kw">as</span> e:
+        logger.<span class="fn">error</span>(json.<span class="fn">dumps</span>({<span class="str">"event"</span>: <span class="str">"manual_trigger_error"</span>, <span class="str">"error"</span>: str(e)}))
+        <span class="kw">return</span> <span class="fn">_error</span>(ctx, <span class="num">500</span>, <span class="str">"Internal error — check function logs"</span>)
+
+<span class="kw">def</span> <span class="fn">_error</span>(ctx, code, msg):
+    <span class="kw">return</span> response.<span class="fn">Response</span>(ctx, status_code=code,
+        response_data=json.<span class="fn">dumps</span>({<span class="str">"error"</span>: msg, <span class="str">"code"</span>: code}))</pre>
+  </div>
+
+  <h3>Step 3 — How to Call It (Client Examples)</h3>
+
+  <div class="flow-wrap">
+    <div class="flow-header"><span class="flow-label">Bash — Analyst triggers a full refresh</span><div class="flow-dots"><span></span><span></span><span></span></div></div>
+    <pre><span class="cm"># Get OCI token (once)</span>
+TOKEN=$(oci iam auth-token create --user-id $USER_OCID --description <span class="str">"api-token"</span> --raw-output --query <span class="str">"data.token"</span>)
+
+<span class="cm"># Trigger: full refresh of Fusion HCM Roles</span>
+curl -s -X POST <span class="str">"https://api.sod.company.com/sod/v1/connectors/run"</span>   -H <span class="str">"Authorization: Bearer $TOKEN"</span>   -H <span class="str">"Content-Type: application/json"</span>   -d <span class="str">'{
+    "connectorId": "fusion-hcm-roles",
+    "runMode":     "FULL",
+    "triggeredBy": "analyst@company.com"
+  }'</span>
+
+<span class="cm"># Response (202 Accepted):</span>
+<span class="cm"># { "status": "accepted", "runId": "b3f8a2c1-...", "statusUrl": "/sod/v1/runs/b3f8a2c1-.../status" }</span>
+
+<span class="cm"># Poll run status</span>
+curl -s <span class="str">"https://api.sod.company.com/sod/v1/runs/b3f8a2c1-.../status"</span>   -H <span class="str">"Authorization: Bearer $TOKEN"</span>
+
+<span class="cm"># Response when complete:</span>
+<span class="cm"># { "status": "SUCCESS", "rows": 1482, "completedAt": "2026-06-26T04:31:12Z" }</span>
+
+<span class="cm"># List all available connectors</span>
+curl -s <span class="str">"https://api.sod.company.com/sod/v1/connectors"</span>   -H <span class="str">"Authorization: Bearer $TOKEN"</span></pre>
+  </div>
+
+  <h3>Step 4 — Run Status API (OCI Function)</h3>
+
+  <div class="flow-wrap">
+    <div class="flow-header"><span class="flow-label">SQL + Python — run status endpoint</span><div class="flow-dots"><span></span><span></span><span></span></div></div>
+    <pre><span class="cm">-- sod_connector_run_log: queried by the run-status Function</span>
+<span class="kw">CREATE TABLE</span> sod_connector_run_log (
+    run_log_id        <span class="kw">NUMBER</span>  <span class="kw">GENERATED BY DEFAULT ON NULL AS IDENTITY PRIMARY KEY</span>,
+    connector_id      <span class="kw">VARCHAR2</span>(<span class="num">100</span>) <span class="kw">REFERENCES</span> sod_connector_registry(connector_id),
+    run_id            <span class="kw">VARCHAR2</span>(<span class="num">100</span>) <span class="kw">NOT NULL UNIQUE</span>,
+    trigger_type      <span class="kw">VARCHAR2</span>(<span class="num">20</span>)  <span class="kw">CHECK</span> (trigger_type <span class="kw">IN</span> (<span class="str">'SCHEDULED'</span>,<span class="str">'MANUAL'</span>)),
+    run_mode          <span class="kw">VARCHAR2</span>(<span class="num">20</span>),
+    started_at        <span class="kw">TIMESTAMP DEFAULT SYSTIMESTAMP</span>,
+    completed_at      <span class="kw">TIMESTAMP</span>,
+    status            <span class="kw">VARCHAR2</span>(<span class="num">20</span>)  <span class="cm">-- QUEUED | RUNNING | SUCCESS | FAILED | DLQ</span>
+                      <span class="kw">DEFAULT</span> <span class="str">'QUEUED'</span>,
+    records_extracted <span class="kw">NUMBER</span>,
+    records_loaded    <span class="kw">NUMBER</span>,
+    error_message     <span class="kw">VARCHAR2</span>(<span class="num">4000</span>),
+    triggered_by      <span class="kw">VARCHAR2</span>(<span class="num">255</span>)   <span class="cm">-- "SCHEDULER" | "analyst@company.com"</span>
+);
+
+<span class="cm"># Python — run-status Function handler</span>
+<span class="kw">def</span> <span class="fn">handler</span>(ctx, data=None):
+    run_id = ctx.RequestURL().split(<span class="str">"/"</span>)[-<span class="num">2</span>]   <span class="cm"># /runs/{run_id}/status</span>
+    row    = <span class="fn">query_run_log</span>(run_id)
+    <span class="kw">if not</span> row:
+        <span class="kw">return</span> <span class="fn">Response</span>(ctx, status_code=<span class="num">404</span>,
+                         response_data=json.<span class="fn">dumps</span>({<span class="str">"error"</span>: <span class="str">"Run not found"</span>}))
+    <span class="kw">return</span> <span class="fn">Response</span>(ctx, status_code=<span class="num">200</span>,
+        response_data=json.<span class="fn">dumps</span>({
+            <span class="str">"runId"</span>:       run_id,
+            <span class="str">"connectorId"</span>: row[<span class="str">"connector_id"</span>],
+            <span class="str">"status"</span>:      row[<span class="str">"status"</span>],
+            <span class="str">"rows"</span>:        row[<span class="str">"records_loaded"</span>],
+            <span class="str">"triggeredBy"</span>: row[<span class="str">"triggered_by"</span>],
+            <span class="str">"startedAt"</span>:   str(row[<span class="str">"started_at"</span>]),
+            <span class="str">"completedAt"</span>: str(row[<span class="str">"completed_at"</span>]),
+            <span class="str">"error"</span>:       row[<span class="str">"error_message"</span>]
+        }))</pre>
+  </div>
+
+  <div class="callout warn">
+    <div class="callout-title">Manual Approach — Summary</div>
+    <p>Analyst calls <code class="i">POST /sod/v1/connectors/run</code> with Bearer token → OCI API Gateway validates identity → <code class="i">sod-manual-trigger</code> Function validates connector + enqueues to OCI Queue → same <code class="i">sod-connector-processor</code> handles it → 202 returned immediately → caller polls <code class="i">GET /sod/v1/runs/{runId}/status</code> for result.</p>
+  </div>
+</div>
+
+<!-- ══════════════════════════════ COMBINED FLOW ══════════════════════════════ -->
+<div class="section" style="padding:60px 80px;">
+  <div style="font-size:11px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--primary);margin-bottom:8px;">Combined Architecture</div>
+  <h2 style="font-size:28px;font-weight:700;color:var(--navy);">How Scheduled + Manual Share the Same Pipeline</h2>
+  <div style="width:48px;height:3px;background:linear-gradient(90deg,var(--primary),var(--accent));border-radius:2px;margin:14px 0 24px;"></div>
+
+  <p>Both triggers route into the same OCI Queue and are processed by the same <code class="i">sod-connector-processor</code> Function. The only difference is the <code class="i">trigger_type</code> field in the run log. This avoids duplicate code and ensures manual runs get the same retry, DLQ, and observability protection as scheduled ones.</p>
+
+  <div class="flow-wrap">
+    <div class="flow-header"><span class="flow-label">Unified Architecture</span><div class="flow-dots"><span></span><span></span><span></span></div></div>
+    <pre>
+        SCHEDULED                          MANUAL
+            │                                │
+  ADB DBMS_SCHEDULER                OCI API Gateway
+  (02:00 UTC daily)                 POST /connectors/run
+  prc_emit_connector_runs()         Bearer token validated
+            │                                │
+            └──────────────┬─────────────────┘
+                           │
+                   OCI Queue: sod-connector-queue
+                   visibility = 600s | max_delivery = 3
+                           │
+                    (3 failures → auto-DLQ)
+                           │               │
+               OCI Function:          DLQ Alarm
+            sod-connector-processor   CRITICAL → Email
+                           │
+              ConnectorRegistry.get(connector_id)
+                           │
+            ┌──────────────┼──────────────────┐
+            │              │                  │
+     FusionHCM        FusionERP          FlatFile
+     Connector        Connector          Connector
+            │              │                  │
+            └──────────────┼──────────────────┘
+                           │  yields ConnectorRecord stream
+                           ▼
+                ADB: unified_landing_staging (Bronze)
+                       ↓
+                ADB: sod_* tables   (Silver)
+                       ↓
+                sod_connector_run_log updated
+                last_watermark updated</pre>
+  </div>
+
+  <h3>Adding a New Connector: Developer Guide</h3>
+
+  <p>Adding support for a new data source (such as Workday HCM or SAP ERP) requires zero changes to the scheduling database job, API Gateway, or the polling function. Follow this folder structure and developer walkthrough:</p>
+
+  <div class="flow-wrap">
+    <div class="flow-header"><span class="flow-label">Connector Module Directory Layout</span><div class="flow-dots"><span></span><span></span><span></span></div></div>
+    <pre>functions/sod-connector-processor/
+├── func.py               # Long-polls the queue, invokes the correct class
+├── func.yaml             # Function config metadata
+├── requirements.txt      # oci, fdk, oracledb, requests dependencies
+├── connector_registry.py # Registry class using dynamic import discovery
+├── adb_loader.py         # Batch loads generated records into ADB
+└── connectors/           # Pluggable connector module package
+    ├── __init__.py       # Auto-loads and discovers connector files
+    ├── connector_base.py # Definitions for BaseConnector and ConnectorConfig
+    ├── fusion_hcm.py     # Oracle Fusion HCM roles implementation
+    └── workday_hcm.py    # NEW: Workday connector subclass implementation</pre>
+  </div>
+
+  <div class="steps s1">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-body">
+        <div class="step-title">Step 1 — Implement the Connector Subclass</div>
+        <div class="step-desc">Create <code class="i">connectors/workday_hcm.py</code>. Subclass <code class="i">BaseConnector</code>, register it via the decorator <code class="i">@ConnectorRegistry.register("workday-hcm")</code>, and override <code class="i">validate()</code> and <code class="i">extract()</code>:</div>
+        <div class="flow-wrap" style="margin-top:12px;">
+          <div class="flow-header"><span class="flow-label">Python — connectors/workday_hcm.py</span><div class="flow-dots"><span></span><span></span><span></span></div></div>
+          <pre>from connectors.connector_base import BaseConnector, ConnectorRecord
+from connector_registry import ConnectorRegistry
+import requests, datetime
+from typing import Iterator
+
+@ConnectorRegistry.register("workday-hcm")
+class WorkdayHCMConnector(BaseConnector):
+    def validate(self) -> None:
+        # Pre-flight check: verify API gateway connectivity
+        creds = json.loads(self._get_secret(self.config.credential_ref))
+        resp = requests.head(f"https://{self.config.params['host']}/ccx/ws/v1", 
+                             auth=(creds['username'], creds['password']), timeout=10)
+        if resp.status_code != 200:
+            raise ConnectionError("Failed connectivity validation to Workday API")
+
+    def extract(self) -> Iterator[ConnectorRecord]:
+        creds = json.loads(self._get_secret(self.config.credential_ref))
+        # Stream-read data to minimize memory footprint
+        with requests.get(f"https://{self.config.params['host']}/ccx/ws/v1/roles", 
+                          auth=(creds['username'], creds['password']), stream=True) as r:
+            for item in r.json().get('data', []):
+                yield ConnectorRecord(
+                    source_id=self.config.connector_id,
+                    run_id=self.config.run_id,
+                    entity_type="ROLE",
+                    entity_key=item['roleId'],
+                    payload=item,
+                    extracted_at=datetime.datetime.utcnow()
+                )</pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-body">
+        <div class="step-title">Step 2 — Write and Run a Local Test Suite</div>
+        <div class="step-desc">Test your connector offline using a mock test runner without having to deploy it to the OCI cloud environment first:</div>
+        <div class="flow-wrap" style="margin-top:12px;">
+          <div class="flow-header"><span class="flow-label">Python — tests/test_connector_locally.py</span><div class="flow-dots"><span></span><span></span><span></span></div></div>
+          <pre># Run in local virtual env: python tests/test_connector_locally.py
+from connectors.workday_hcm import WorkdayHCMConnector
+from connectors.connector_base import ConnectorConfig
+import uuid
+
+# Define local configuration
+config = ConnectorConfig(
+    connector_id="workday-hcm",
+    source_type="REST_API",
+    environment="DEV",
+    run_id=str(uuid.uuid4()),
+    run_mode="FULL",
+    credential_ref="mock-secret-ocid",
+    params={"host": "impl-services1.workday.com"}
+)
+
+# Mock Vault secret method locally
+WorkdayHCMConnector._get_secret = lambda self, ref: '{"username":"test_dev","password":"dev"}'
+
+conn = WorkdayHCMConnector(config)
+conn.validate()
+for count, record in enumerate(conn.extract(), 1):
+    print(f"[{count}] Key: {record.entity_key} -> Type: {record.entity_type}")
+conn.close()</pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-body">
+        <div class="step-title">Step 3 — Seed Credential &amp; Register Connector in ADB</div>
+        <div class="step-desc">Add your workday credentials to OCI Vault, then register your new connector class by inserting a registry row in the database:</div>
+        <div class="flow-wrap" style="margin-top:12px;">
+          <div class="flow-header"><span class="flow-label">SQL — Registration command</span><div class="flow-dots"><span></span><span></span><span></span></div></div>
+          <pre>-- 1. Insert connection parameters and schedule cron (e.g. daily at 04:00)
+INSERT INTO sod_connector_registry (
+    connector_id, display_name, source_type, connector_class,
+    credential_secret, config_json, schedule_cron, run_mode_default
+) VALUES (
+    'workday-hcm', 'Workday Core HCM', 'REST_API',
+    'connectors.workday_hcm.WorkdayHCMConnector',
+    'ocid1.vaultsecret.oc1.ap-mumbai-1.abx.workday-secret-ocid',
+    '{"host":"impl-services1.workday.com"}',
+    '0 4 * * *', 'INCREMENTAL'
+);
+COMMIT;</pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">4</div>
+      <div class="step-body">
+        <div class="step-title">Step 4 — Build and Deploy Container Immutability</div>
+        <div class="step-desc">Build the container image with the new subclass module included, push to the registry, capture the unique SHA256 digest, and update your function:</div>
+        <div class="flow-wrap" style="margin-top:12px;">
+          <div class="flow-header"><span class="flow-label">Bash — Deployment commands</span><div class="flow-dots"><span></span><span></span><span></span></div></div>
+          <pre># 1. Build and push image
+docker build --platform linux/amd64 -t ap-mumbai-1.ocir.io/namespace/sod-repo/sod-connector-processor:1.0.0 .
+docker push ap-mumbai-1.ocir.io/namespace/sod-repo/sod-connector-processor:1.0.0
+
+# 2. Extract SHA256 digest
+docker inspect --format='{{index .RepoDigests 0}}' ap-mumbai-1.ocir.io/namespace/sod-repo/sod-connector-processor:1.0.0
+# Returns: ap-mumbai-1.ocir.io/namespace/sod-repo/sod-connector-processor@sha256:4d8a7c...
+
+# 3. Apply digest update inside func.yaml and deploy to Fn
+fn deploy --app sod-app</pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">5</div>
+      <div class="step-body">
+        <div class="step-title">Step 5 — Verify via OCI API Gateway Webhook</div>
+        <div class="step-desc">Send an authenticated curl request to the API Gateway to trigger your new connector run manually and verify receipt response:</div>
+        <div class="flow-wrap" style="margin-top:12px;">
+          <div class="flow-header"><span class="flow-label">Bash — HTTP Verification Request</span><div class="flow-dots"><span></span><span></span><span></span></div></div>
+          <pre>curl -s -i -X POST "https://api.sod.company.com/sod/v1/connectors/run"   -H "Authorization: Bearer $JWT_TOKEN"   -H "Content-Type: application/json"   -d '{
+    "connectorId": "workday-hcm",
+    "runMode":     "FULL",
+    "triggeredBy": "developer_test@company.com"
+  }'
+
+# Expected response header &amp; payload:
+# HTTP/2 202 Accepted
+# { "status": "accepted", "runId": "6b36a100-...", "statusUrl": "/sod/v1/runs/6b36a100-.../status" }</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h3>Comparison Summary</h3>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Dimension</th><th>Approach 1 — Scheduled</th><th>Approach 2 — Manual</th></tr></thead>
+      <tbody>
+        <tr><td>Trigger</td><td>DBMS_SCHEDULER (cron in ADB)</td><td>REST POST via OCI API Gateway</td></tr>
+        <tr><td>Who triggers</td><td>ADB scheduler, automated</td><td>Analyst, operator, external system, UI</td></tr>
+        <tr><td>Auth</td><td>Resource Principal (ADB identity)</td><td>OCI IAM Bearer token</td></tr>
+        <tr><td>Retry on failure</td><td>OCI Queue auto-retry ×3 → DLQ</td><td>OCI Queue auto-retry ×3 → DLQ</td></tr>
+        <tr><td>Run mode</td><td>INCREMENTAL by default (watermark)</td><td>FULL by default (analyst choice)</td></tr>
+        <tr><td>Audit trail</td><td>sod_connector_run_log trigger_type='SCHEDULED'</td><td>sod_connector_run_log trigger_type='MANUAL'</td></tr>
+        <tr><td>Response</td><td>Fire-and-forget (queue message)</td><td>202 Accepted + run_id + status poll URL</td></tr>
+        <tr><td>Rate limiting</td><td>N/A (scheduler controls frequency)</td><td>API Gateway: 5 req/s per client IP</td></tr>
+        <tr><td>OCI services used</td><td>DBMS_SCHEDULER + OCI Queue + Function</td><td>API Gateway + Function + OCI Queue + Function</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- VERDICT -->
+<div class="verdict">
+  <h2>Production Recommendation</h2>
+  <p>Deploy both approaches together. Use scheduled (Approach 1) as the default automated pipeline for all regular ingestion cycles. Use manual (Approach 2) for on-demand full refreshes, emergency re-runs, and integration with analyst portals or external systems. Both share the same OCI Queue, the same connector processor, and the same audit log — zero duplication.</p>
+  <div class="verdict-chips">
+    <div class="vchip hl">✅ DBMS_SCHEDULER + OCI Queue</div>
+    <div class="vchip hl">✅ REST API + OCI API Gateway</div>
+    <div class="vchip">Shared OCI Queue</div>
+    <div class="vchip">Shared Processor Function</div>
+    <div class="vchip">Shared ADB Audit Log</div>
+    <div class="vchip">Zero Re-Architecture to Add Sources</div>
+  </div>
+</div>
+
+<div class="doc-footer">
+  <span>Pluggable Connector Layer — SoD Assessment Platform · v1.0</span>
+  <span>Oracle Cloud Infrastructure · Confidential</span>
+</div>
+
+</body>
+</html>

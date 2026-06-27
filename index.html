@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SoD Assessment Platform — Architecture Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #070A13;
+      --bg-card: rgba(13, 18, 33, 0.45);
+      --border: rgba(255, 255, 255, 0.05);
+      --text: #F3F4F6;
+      --text-muted: #8E9BAE;
+      --primary: #3B82F6;
+      --accent: #3B82F6;
+      --teal: #0EA5E9;
+      --purple: #A855F7;
+      --orange: #F97316;
+      --font: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--bg);
+      font-family: var(--font);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Grid Overlay background */
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background-image: 
+        linear-gradient(rgba(255, 255, 255, 0.012) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.012) 1px, transparent 1px);
+      background-size: 50px 50px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Glowing ambient background balls */
+    .glow-sphere {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: -1;
+      filter: blur(80px);
+      opacity: 0.45;
+    }
+    .glow-1 {
+      top: 10%; left: 10%; width: 450px; height: 450px;
+      background: radial-gradient(circle, rgba(59, 130, 246, 0.15) 0%, transparent 70%);
+      animation: float-1 25s infinite alternate ease-in-out;
+    }
+    .glow-2 {
+      bottom: 10%; right: 10%; width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(168, 85, 247, 0.12) 0%, transparent 70%);
+      animation: float-2 30s infinite alternate ease-in-out;
+    }
+
+    @keyframes float-1 {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(120px, 60px) scale(1.15); }
+    }
+    @keyframes float-2 {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(-140px, -80px) scale(1.1); }
+    }
+
+    header {
+      padding: 90px 20px 50px;
+      text-align: center;
+      max-width: 1200px;
+      margin: 0 auto;
+      width: 100%;
+      z-index: 1;
+    }
+
+    .badge {
+      display: inline-block;
+      background: rgba(59, 130, 246, 0.08);
+      border: 1px solid rgba(59, 130, 246, 0.18);
+      color: #60A5FA;
+      padding: 7px 18px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      margin-bottom: 24px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    h1 {
+      font-size: 54px;
+      font-weight: 800;
+      letter-spacing: -1.5px;
+      line-height: 1.15;
+      margin-bottom: 16px;
+    }
+    h1 span {
+      background: linear-gradient(135deg, #60A5FA 0%, #A78BFA 50%, #2DD4BF 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 4px 12px rgba(96,165,250,0.15));
+    }
+
+    .subtitle {
+      font-size: 19px;
+      color: var(--text-muted);
+      font-weight: 400;
+      max-width: 760px;
+      margin: 0 auto 50px;
+      line-height: 1.7;
+    }
+
+    main {
+      flex: 1;
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 0 20px 100px;
+      z-index: 1;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 30px;
+    }
+
+    @media (max-width: 768px) {
+      h1 { font-size: 38px; }
+      .grid { grid-template-columns: 1fr; }
+      header { padding: 60px 20px 30px; }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 40px;
+      display: flex;
+      flex-direction: column;
+      transition: all 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      position: relative;
+    }
+
+    /* Vertical glow sidebar stripe */
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; width: 4px; height: 100%;
+      background: var(--card-accent, var(--primary));
+      border-top-left-radius: 20px;
+      border-bottom-left-radius: 20px;
+      transition: width 0.25s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-8px);
+      border-color: var(--card-accent);
+      box-shadow: 
+        0 24px 48px -15px rgba(0, 0, 0, 0.8),
+        0 0 35px -12px var(--card-accent);
+    }
+    
+    .card:hover::before {
+      width: 6px;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+
+    .card-number {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--card-accent, var(--primary));
+      background: rgba(255, 255, 255, 0.02);
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.04);
+      letter-spacing: 0.05em;
+    }
+
+    .card-tag {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-muted);
+      border: 1px solid rgba(255,255,255,0.02);
+    }
+
+    /* Colored SVG Icon Container */
+    .icon-box {
+      width: 54px;
+      height: 54px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--card-accent);
+      margin-bottom: 24px;
+      box-shadow: inset 0 2px 4px rgba(255,255,255,0.02);
+      transition: all 0.3s ease;
+    }
+    .card:hover .icon-box {
+      background: rgba(255, 255, 255, 0.04);
+      border-color: rgba(255, 255, 255, 0.1);
+      transform: scale(1.05);
+    }
+
+    .card h2 {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      letter-spacing: -0.5px;
+      color: #fff;
+    }
+
+    .card p {
+      color: var(--text-muted);
+      font-size: 14.5px;
+      margin-bottom: 35px;
+      flex: 1;
+      line-height: 1.7;
+    }
+
+    .card-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #F3F4F6;
+      text-decoration: none;
+      padding: 14px 28px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      transition: all 0.25s ease;
+      cursor: pointer;
+    }
+    .card-btn:hover {
+      background: var(--card-accent, var(--primary));
+      border-color: transparent;
+      color: #070A13;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+      transform: translateY(-1px);
+    }
+    .card-btn::after {
+      content: '→';
+      margin-left: 8px;
+      font-weight: 700;
+      transition: transform 0.2s ease;
+    }
+    .card-btn:hover::after {
+      transform: translateX(4px);
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 40px 20px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-muted);
+      background: rgba(5, 7, 13, 0.85);
+      z-index: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="glow-sphere glow-1"></div>
+  <div class="glow-sphere glow-2"></div>
+
+  <header>
+    <div class="badge">SoD Assessment Platform</div>
+    <h1>Architecture &amp; <span>Implementation Portal</span></h1>
+    <p class="subtitle">Complete technical specification series for building, deploying, and validating the Segregation of Duties Assessment Platform on Oracle Cloud Infrastructure.</p>
+  </header>
+
+  <main>
+    <div class="grid">
+      <!-- Card 1 -->
+      <div class="card" style="--card-accent: var(--teal);">
+        <div class="card-top">
+          <span class="card-number">SPEC 01</span>
+          <span class="card-tag">Ingestion Pipeline</span>
+        </div>
+        <div class="icon-box">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width: 26px; height: 26px;">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5h10.5a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0017.25 4.5H6.75A2.25 2.25 0 004.5 6.75v10.5a2.25 2.25 0 002.25 2.25z" />
+          </svg>
+        </div>
+        <h2>Ingestion Architecture</h2>
+        <p>Event-driven, serverless pipeline for file-based access and ledger imports. Contains Terraform configurations for Landing buckets, OCI Events, OCI Queue, and DBMS_CLOUD DB loader package specs.</p>
+        <a href="SOD_Ingestion_Architecture_Design_Document.html" class="card-btn">View Specification</a>
+      </div>
+
+      <!-- Card 2 -->
+      <div class="card" style="--card-accent: var(--purple);">
+        <div class="card-top">
+          <span class="card-number">SPEC 02</span>
+          <span class="card-tag">Pluggable Connectors</span>
+        </div>
+        <div class="icon-box">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width: 26px; height: 26px;">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" />
+          </svg>
+        </div>
+        <h2>Connector Layer Design</h2>
+        <p>Dynamic scheduled and manual trigger mechanism using OCI API Gateway, OCI Queue, and OCI Functions. Highlights python extraction class blueprints (Workday HCM) and vault secrets security.</p>
+        <a href="SOD_Connector_Layer_Design.html" class="card-btn">View Specification</a>
+      </div>
+
+      <!-- Card 3 -->
+      <div class="card" style="--card-accent: var(--primary);">
+        <div class="card-top">
+          <span class="card-number">SPEC 03</span>
+          <span class="card-tag">PL/SQL Engines</span>
+        </div>
+        <div class="icon-box">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width: 26px; height: 26px;">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17.25v1.007a3 3 0 01-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0115 18.257V17.25m6-12V15a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 15V5.25m18 0A2.25 2.25 0 0018.75 3H5.25A2.25 2.25 0 003 5.25m18 0V12a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 12V5.25" />
+          </svg>
+        </div>
+        <h2>Use Cases Reference</h2>
+        <p>Database schema layouts, table relations, and raw DDLs. Highlights the core PL/SQL engines: Use Case A (Configuration rules), Use Case B (Recursive hierarchical flattening), and Use Case C (Conflicts logic).</p>
+        <a href="SOD_UseCases_Implementation.html" class="card-btn">View Specification</a>
+      </div>
+
+      <!-- Card 4 -->
+      <div class="card" style="--card-accent: var(--orange);">
+        <div class="card-top">
+          <span class="card-number">SPEC 04</span>
+          <span class="card-tag">Deep-Dive Walkthrough</span>
+        </div>
+        <div class="icon-box">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width: 26px; height: 26px;">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <h2>Use Case A Process</h2>
+        <p>Detailed step-by-step developer deployment guide for the Configuration baseline engine. Provides local directory setups, compilation orders, seed rulesets, and local mock run validation queries.</p>
+        <a href="SOD_UseCase_A_Implementation_Process.html" class="card-btn">View Specification</a>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 Segregation of Duties Assessment Platform. Confidential — Prepared for Client Delivery.</p>
+  </footer>
+</body>
+</html>

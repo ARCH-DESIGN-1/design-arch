@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>SoD Assessment Platform — Use Case Implementation</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+  :root{
+    --uca:#0EA5A0;--uca-lt:rgba(14, 165, 160, 0.05);--uca-dk:#0C7A76;
+    --ucb:#7C3AED;--ucb-lt:rgba(124, 58, 237, 0.05);--ucb-dk:#5B21B6;
+    --ucc:#DC2626;--ucc-lt:rgba(220, 38, 38, 0.05);--ucc-dk:#991B1B;
+    --navy:#070A13;--navy-lt:#0D1221;
+    --accent:#3B82F6;--primary:#3B82F6;
+    --slate:#8E9BAE;--border:rgba(255, 255, 255, 0.06);
+    --bg:#070A13;--card:rgba(13, 18, 33, 0.6);
+    --code-bg:#0A0E1A;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{
+    font-family:'Inter',sans-serif;
+    font-size:14px;
+    line-height:1.7;
+    color:#F3F4F6;
+    background:var(--bg);
+    position: relative;
+  }
+
+  /* Grid Overlay background */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background-image: 
+      linear-gradient(rgba(255, 255, 255, 0.012) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.012) 1px, transparent 1px);
+    background-size: 50px 50px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── COVER ── */
+  .cover{background:linear-gradient(135deg,var(--navy) 0%,var(--navy-lt) 100%);
+    color:#fff;padding:70px 90px;min-height:100vh;display:flex;flex-direction:column;
+    justify-content:space-between;page-break-after:always;position:relative;overflow:hidden;}
+  .cover::before{content:'';position:absolute;top:-200px;right:-200px;width:580px;height:580px;
+    border-radius:50%;background:radial-gradient(circle,rgba(59, 130, 246, 0.15) 0%,transparent 70%);}
+  .cover::after{content:'';position:absolute;bottom:-130px;left:-130px;width:480px;height:480px;
+    border-radius:50%;background:radial-gradient(circle,rgba(124, 58, 237, 0.12) 0%,transparent 70%);}
+  .cover-logo{display:flex;align-items:center;gap:12px;z-index:1;}
+  .cover-badge{background:var(--primary);color:#fff;padding:6px 16px;border-radius:5px;font-size:11px;font-weight:700;letter-spacing:.1em;}
+  .cover-body{z-index:1;}
+  .cover-eyebrow{font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);margin-bottom:18px;}
+  .cover h1{font-size:44px;font-weight:800;line-height:1.12;letter-spacing:-.5px;}
+  .cover h1 em{color:var(--accent);font-style:normal;}
+  .cover-sub{font-size:19px;font-weight:300;opacity:.75;margin-top:12px;margin-bottom:48px;}
+  .uc-pills{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:44px;}
+  .uc-pill{padding:10px 22px;border-radius:10px;font-size:13px;font-weight:600;border:none;}
+  .uc-pill.a{background:var(--uca);color:#fff;}
+  .uc-pill.b{background:var(--ucb);color:#fff;}
+  .uc-pill.c{background:var(--ucc);color:#fff;}
+  .cover-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+  .m-item{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.13);border-radius:10px;padding:16px 20px;}
+  .m-item label{font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;opacity:.5;display:block;margin-bottom:4px;}
+  .m-item span{font-size:14px;font-weight:600;}
+  .cover-foot{font-size:12px;opacity:.4;z-index:1;border-top:1px solid rgba(255,255,255,.1);padding-top:18px;display:flex;justify-content:space-between;}
+
+  /* ── CROSS-REF BANNER ── */
+  .xref-bar{background:var(--navy-lt);padding:20px 80px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;border-bottom:3px solid var(--accent);}
+  .xref-label{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.6);white-space:nowrap;}
+  .xref-link{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:8px 18px;
+    color:#fff;text-decoration:none;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px;transition:background .2s;}
+  .xref-link:hover{background:rgba(255,255,255,.22);}
+
+  /* ── UC HEADER ── */
+  .uc-header{padding:60px 80px 0;display:flex;align-items:flex-start;gap:28px;}
+  .uc-badge{width:72px;height:72px;border-radius:18px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:28px;font-weight:800;color:#fff;}
+  .uc-badge.a{background:linear-gradient(135deg,var(--uca),var(--uca-dk));}
+  .uc-badge.b{background:linear-gradient(135deg,var(--ucb),var(--ucb-dk));}
+  .uc-badge.c{background:linear-gradient(135deg,var(--ucc),var(--ucc-dk));}
+  .uc-title h2{font-size:30px;font-weight:700;color:#fff;}
+  .uc-title p{font-size:14px;color:var(--slate);margin-top:6px;}
+  .uc-divider{height:4px;margin:28px 80px 0;border-radius:2px;}
+  .uc-divider.a{background:linear-gradient(90deg,var(--uca),transparent);}
+  .uc-divider.b{background:linear-gradient(90deg,var(--ucb),transparent);}
+  .uc-divider.c{background:linear-gradient(90deg,var(--ucc),transparent);}
+
+  /* ── SECTION ── */
+  .section{padding:44px 80px;border-bottom:1px solid var(--border);background:var(--card);backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); position:relative;}
+  .section:nth-child(even){background:rgba(13, 18, 33, 0.7);}
+  .section h3{font-size:17px;font-weight:700;color:#fff;margin:30px 0 14px;padding-left:14px;}
+  .section h3.a{border-left:3px solid var(--uca);}
+  .section h3.b{border-left:3px solid var(--ucb);}
+  .section h3.c{border-left:3px solid var(--ucc);}
+  .section h3.base{border-left:3px solid var(--accent);}
+  p{margin-bottom:14px;color:var(--slate);line-height:1.75;}
+
+  /* ── CODE ── */
+  .cb{background:var(--code-bg);border-radius:12px;overflow:hidden;margin:20px 0;box-shadow:0 6px 24px rgba(0,0,0,.18);}
+  .cb-hdr{background:rgba(255,255,255,.05);padding:10px 18px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,.06);}
+  .cb-lang{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;color:var(--accent);letter-spacing:.09em;text-transform:uppercase;}
+  .dots{display:flex;gap:6px;}
+  .dots span{width:10px;height:10px;border-radius:50%;}
+  .dots span:nth-child(1){background:#FF5F57;}
+  .dots span:nth-child(2){background:#FEBC2E;}
+  .dots span:nth-child(3){background:#28C840;}
+  pre{margin:0;padding:22px 24px;overflow-x:auto;font-family:'JetBrains Mono',monospace;font-size:12.5px;line-height:1.65;color:#E2E8F0;white-space:pre;}
+  .kw{color:#7DD3FC;} .str{color:#86EFAC;} .cm{color:#6B7280;font-style:italic;}
+  .fn{color:#FDE68A;} .num{color:#F9A8D4;} .ty{color:#FB923C;}
+
+  /* ── TABLES ── */
+  .tw{overflow-x:auto;margin:18px 0;border-radius:10px;border:1px solid var(--border);box-shadow:0 4px 12px rgba(0,0,0,.15);}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;background:rgba(13, 18, 33, 0.4);}
+  thead{background:rgba(255, 255, 255, 0.02);color:#fff;}
+  thead th{padding:14px 18px;text-align:left;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--primary);border-bottom:1px solid var(--border);}
+  tbody tr{border-bottom:1px solid var(--border);transition: background 0.2s ease;}
+  tbody tr:hover{background:rgba(255,255,255,0.03);}
+  tbody td{padding:11px 18px;vertical-align:top;color:var(--slate);}
+  tbody td:first-child{font-weight:600;color:#fff;}
+  code.i{background:rgba(255, 255, 255, 0.04);color:var(--primary);padding:2px 7px;border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:12px;border:1px solid rgba(255, 255, 255, 0.06);}
+
+  /* ── CALLOUTS ── */
+  .callout{border-radius:10px;padding:18px 22px;border-left:4px solid;margin:16px 0;}
+  .callout.a{background:var(--uca-lt);border-color:var(--uca);}
+  .callout.b{background:var(--ucb-lt);border-color:var(--ucb);}
+  .callout.c{background:var(--ucc-lt);border-color:var(--ucc);}
+  .callout.info{background:rgba(59, 130, 246, 0.05);border-color:#3B82F6;}
+  .callout-title{font-weight:700;font-size:13px;margin-bottom:5px;}
+  .callout.a .callout-title{color:#2DD4BF;}
+  .callout.b .callout-title{color:#C084FC;}
+  .callout.c .callout-title{color:#FCA5A5;}
+  .callout.info .callout-title{color:#60A5FA;}
+  .callout p{font-size:13.5px;color:var(--slate);margin:0;}
+
+  /* ── OUTCOME CARD ── */
+  .outcome{border-radius:14px;padding:28px 32px;margin:24px 0;color:#fff;position:relative;overflow:hidden;}
+  .outcome.a{background:linear-gradient(135deg,var(--uca-dk) 0%,var(--uca) 100%);}
+  .outcome.b{background:linear-gradient(135deg,var(--ucb-dk) 0%,var(--ucb) 100%);}
+  .outcome.c{background:linear-gradient(135deg,var(--ucc-dk) 0%,var(--ucc) 100%);}
+  .outcome-label{font-size:10px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;opacity:.7;margin-bottom:8px;}
+  .outcome h4{font-size:18px;font-weight:700;margin-bottom:10px;}
+  .outcome ul{list-style:none;}
+  .outcome ul li{font-size:13px;opacity:.9;padding:4px 0;display:flex;gap:8px;}
+  .outcome ul li::before{content:'→';opacity:.6;flex-shrink:0;}
+
+  /* ── PROCESS FLOW ── */
+  .pflow{background:var(--code-bg);border-radius:12px;padding:28px 30px;margin:20px 0;
+    font-family:'JetBrains Mono',monospace;font-size:12.5px;color:#CBD5E0;line-height:1.7;
+    white-space:pre;overflow-x:auto;box-shadow:0 4px 20px rgba(0,0,0,.14);}
+
+  /* ── BADGE ── */
+  .badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:600;}
+  .badge.pass{background:rgba(16, 185, 129, 0.1);color:#34D399;border:1px solid rgba(16, 185, 129, 0.2);}
+  .badge.fail{background:rgba(220, 38, 38, 0.1);color:#FCA5A5;border:1px solid rgba(220, 38, 38, 0.2);}
+  .badge.warn{background:rgba(245, 158, 11, 0.1);color:#FBBF24;border:1px solid rgba(245, 158, 11, 0.2);}
+  .badge.high{background:rgba(220, 38, 38, 0.1);color:#FCA5A5;border:1px solid rgba(220, 38, 38, 0.2);}
+  .badge.med{background:rgba(245, 158, 11, 0.1);color:#FBBF24;border:1px solid rgba(245, 158, 11, 0.2);}
+  .badge.low{background:rgba(255, 255, 255, 0.05);color:var(--slate);border:1px solid rgba(255, 255, 255, 0.1);}
+
+  /* ── SECTION HEADER MINI ── */
+  .sh{font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--primary);margin-bottom:6px;}
+
+  /* ── PAGE DIVIDER ── */
+  .pg-divider{height:8px;background:linear-gradient(90deg,var(--navy) 0%,var(--navy-lt) 100%);}
+
+  /* ── FOOTER ── */
+  .doc-footer{background:var(--navy);color:rgba(255,255,255,.5);padding:24px 80px;display:flex;justify-content:space-between;font-size:12px;}
+
+  @media print{
+    .cover{min-height:auto;page-break-after:always;padding:50px 60px;}
+    .section{padding:32px 50px;}
+    .uc-header{padding:40px 50px 0;}
+    pre{font-size:11px;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════ COVER ═══════ -->
+<div class="cover">
+  <div class="cover-logo">
+    <div class="cover-badge">ORACLE CLOUD · OCI</div>
+    <span style="opacity:.55;font-size:12px;font-weight:500;">Technical Implementation · v1.0</span>
+  </div>
+  <div class="cover-body">
+    <div class="cover-eyebrow">SoD Assessment Platform · Use Case Implementation</div>
+    <h1>Three Assessment<br/><em>Use Cases — Full Implementation</em></h1>
+    <div class="cover-sub">Security Controls · Sensitive Access · Segregation of Duties</div>
+    <div class="uc-pills">
+      <div class="uc-pill a">Use Case A — Security &amp; Controls</div>
+      <div class="uc-pill b">Use Case B — Sensitive Access</div>
+      <div class="uc-pill c">Use Case C — SoD Assessment</div>
+    </div>
+    <div class="cover-meta">
+      <div class="m-item"><label>Document</label><span>Use Case Implementation</span></div>
+      <div class="m-item"><label>Status</label><span>✅ Production Ready</span></div>
+      <div class="m-item"><label>Platform</label><span>Oracle Cloud Infrastructure</span></div>
+      <div class="m-item"><label>Database</label><span>Autonomous Database (ADB)</span></div>
+      <div class="m-item"><label>Engine</label><span>PL/SQL + OCI Functions</span></div>
+      <div class="m-item"><label>Updated</label><span>June 2026</span></div>
+    </div>
+  </div>
+  <div class="cover-foot">
+    <span>Confidential — Client Delivery</span>
+    <span>Part of the SoD Assessment Platform Architecture Series</span>
+  </div>
+</div>
+
+<!-- ═══════ CROSS-REFERENCE BAR ═══════ -->
+<div class="xref-bar">
+  <span class="xref-label">Related Documents</span>
+  <a class="xref-link" href="index.html">🏠 Home Portal</a>
+  <a class="xref-link" href="SOD_Ingestion_Architecture_Design_Document.html">📄 Ingestion Architecture</a>
+  <a class="xref-link" href="SOD_Connector_Layer_Design.html">🔌 Connector Layer Design</a>
+  <a class="xref-link active" href="#">⚙️ Use Cases Reference</a>
+  <a class="xref-link" href="SOD_UseCase_A_Implementation_Process.html">🏆 Use Case A Process</a>
+</div>
+
+
+<!-- ═══════ ARCHITECTURE BRIDGE ═══════ -->
+<div class="section" style="padding:60px 80px;">
+  <div class="sh">Architecture Context</div>
+  <h2 style="font-size:28px;font-weight:700;color:var(--navy);margin-bottom:6px;">Where Use Cases Fit in the Full Pipeline</h2>
+  <div style="width:48px;height:3px;background:linear-gradient(90deg,var(--primary),var(--accent));border-radius:2px;margin:14px 0 24px;"></div>
+  <p>The ingestion pipeline (documented in the <a href="SOD_Ingestion_Architecture_Design_Document.html" style="color:var(--uca-dk);font-weight:600;">Ingestion Architecture document</a>) handles acquiring, queuing, and loading raw source data into the ADB Silver tier. The connector layer (documented in the <a href="SOD_Connector_Layer_Design.html" style="color:var(--ucb-dk);font-weight:600;">Connector Layer document</a>) handles scheduled and manual extraction from all source systems. This document picks up at the Silver tier — defining the three assessment engines that evaluate the normalized data.</p>
+
+  <div class="pflow">ACQUIRE (Connector Layer)              ASSESS (This Document)
+       │                                        │
+   OCI Object Storage                    ┌─────┴──────────────────────┐
+   Oracle Fusion REST API    ──────────▶ │  ADB Silver Tier            │
+   Flat Files / Extracts                 │  (normalized access data)   │
+   Direct DB reads                       └─────┬──────────────────────┘
+       │                                        │
+  NORMALIZE (Ingestion Pipeline)         ┌──────┴──────────────────────────────────────┐
+  Bronze → Silver Medallion             │                                             │
+  pkg_sod_ingest (PL/SQL)              │  Use Case A        Use Case B      Use Case C │
+                                        │  Security &amp;        Sensitive      SoD         │
+                                        │  Controls          Access         Assessment  │
+                                        │  Assessment        Assessment                │
+                                        └──────────────────────────────────────────────┘
+                                                    │
+                                             REPORT (All Use Cases)
+                                             sod_assessment_results
+                                             sod_findings
+                                             sod_violations
+                                             Dashboards, Excel, JSON exports</div>
+
+  <div class="callout info">
+    <div class="callout-title">Shared Infrastructure — Already Documented</div>
+    <p>The <strong>OCI Queue, OCI Functions, Object Storage lifecycle, IAM policies, and container security</strong> patterns for this platform are fully defined in the <a href="SOD_Ingestion_Architecture_Design_Document.html" style="color:var(--ucb-dk);">Ingestion Architecture document</a>. The connector scheduling and manual trigger REST API is defined in the <a href="SOD_Connector_Layer_Design.html" style="color:var(--ucb-dk);">Connector Layer document</a>. This document focuses exclusively on the three assessment engines.</p>
+  </div>
+</div>
+
+<!-- ═══════ SHARED DATA MODEL ═══════ -->
+<div class="section">
+  <h3 class="base">Shared ADB Schema — Assessment Foundation</h3>
+  <p>All three use cases share a common set of foundation tables seeded from the Silver tier. These are populated by the connector ingestion pipeline before any assessment runs.</p>
+
+  <div class="cb">
+    <div class="cb-hdr"><span class="cb-lang">SQL — Shared Foundation Tables</span><div class="dots"><span></span><span></span><span></span></div></div>
+    <pre><span class="cm">-- ── Normalized user master (loaded by connector pipeline)</span>
+<span class="kw">CREATE TABLE</span> sod_users (
+    user_id        <span class="kw">NUMBER</span>         <span class="kw">GENERATED BY DEFAULT ON NULL AS IDENTITY PRIMARY KEY</span>,
+    username       <span class="kw">VARCHAR2</span>(<span class="num">255</span>)  <span class="kw">NOT NULL</span>,
+    email          <span class="kw">VARCHAR2</span>(<span class="num">255</span>)  <span class="kw">NOT NULL</span>,
+    display_name   <span class="kw">VARCHAR2</span>(<span class="num">500</span>),
+    employee_type  <span class="kw">VARCHAR2</span>(<span class="num">50</span>),
+    is_active      <span class="kw">VARCHAR2</span>(<span class="num">1</span>)    <span class="kw">DEFAULT</span> <span class="str">'Y'</span>,
+    source_system  <span class="kw">VARCHAR2</span>(<span class="num">100</span>),
+    <span class="kw">CONSTRAINT</span> uq_users_username <span class="kw">UNIQUE</span> (username)
+);
+
+<span class="cm">-- ── Role hierarchy (supports deep traversal)</span>
+<span class="kw">CREATE TABLE</span> sod_roles (
+    role_id        <span class="kw">NUMBER</span>         <span class="kw">GENERATED BY DEFAULT ON NULL AS IDENTITY PRIMARY KEY</span>,
+    role_code      <span class="kw">VARCHAR2</span>(<span class="num">200</span>)  <span class="kw">NOT NULL</span>,
+    role_name      <span class="kw">VARCHAR2</span>(<span class="num">500</span>)  <span class="kw">NOT NULL</span>,
+    role_type      <span class="kw">VARCHAR2</span>(<span class="num">50</span>),   <span class="cm">-- JOB_ROLE | ABSTRACT_ROLE | DUTY_ROLE | PRIVILEGE</span>
+    parent_role_id <span class="kw">NUMBER</span>         <span class="kw">REFERENCES</span> sod_roles(role_id),
+    <span class="kw">CONSTRAINT</span> uq_roles_code <span class="kw">UNIQUE</span> (role_code)
+);
+
+<span class="cm">-- ── Materialized flattened hierarchy (rebuilt after each ingestion run)</span>
+<span class="kw">CREATE TABLE</span> sod_role_hierarchy_flat (
+    role_id         <span class="kw">NUMBER</span>  <span class="kw">NOT NULL</span>,   <span class="cm">-- child / descendant</span>
+    ancestor_id     <span class="kw">NUMBER</span>  <span class="kw">NOT NULL</span>,   <span class="cm">-- root job role</span>
+    depth           <span class="kw">NUMBER</span>  <span class="kw">NOT NULL</span>,   <span class="cm">-- 0 = self, 1 = direct child</span>
+    path            <span class="kw">VARCHAR2</span>(<span class="num">4000</span>),     <span class="cm">-- "JOB_ROLE > DUTY > PRIVILEGE"</span>
+    <span class="kw">CONSTRAINT</span> pk_rhf <span class="kw">PRIMARY KEY</span> (role_id, ancestor_id)
+);
+
+<span class="cm">-- ── User ↔ Role direct assignments</span>
+<span class="kw">CREATE TABLE</span> sod_user_roles (
+    user_id    <span class="kw">NUMBER</span>  <span class="kw">NOT NULL REFERENCES</span> sod_users(user_id),
+    role_id    <span class="kw">NUMBER</span>  <span class="kw">NOT NULL REFERENCES</span> sod_roles(role_id),
+    granted_at <span class="kw">TIMESTAMP DEFAULT SYSTIMESTAMP</span>,
+    granted_by <span class="kw">VARCHAR2</span>(<span class="num">255</span>),
+    <span class="kw">CONSTRAINT</span> pk_ur <span class="kw">PRIMARY KEY</span> (user_id, role_id)
+);
+
+<span class="cm">-- ── Assessment run registry (shared by all three use cases)</span>
+<span class="kw">CREATE TABLE</span> sod_assessment_runs (
+    run_id          <span class="kw">VARCHAR2</span>(<span class="num">100</span>)  <span class="kw">PRIMARY KEY</span>,
+    use_case        <span class="kw">VARCHAR2</span>(<span class="num">1</span>)    <span class="kw">NOT NULL CHECK</span> (use_case <span class="kw">IN</span> (<span class="str">'A'</span>,<span class="str">'B'</span>,<span class="str">'C'</span>)),
+    environment     <span class="kw">VARCHAR2</span>(<span class="num">100</span>),
+    ruleset_version <span class="kw">VARCHAR2</span>(<span class="num">50</span>),
+    run_mode        <span class="kw">VARCHAR2</span>(<span class="num">20</span>),  <span class="cm">-- FULL | INCREMENTAL</span>
+    trigger_type    <span class="kw">VARCHAR2</span>(<span class="num">20</span>),  <span class="cm">-- SCHEDULED | MANUAL</span>
+    triggered_by    <span class="kw">VARCHAR2</span>(<span class="num">255</span>),
+    started_at      <span class="kw">TIMESTAMP DEFAULT SYSTIMESTAMP</span>,
+    completed_at    <span class="kw">TIMESTAMP</span>,
+    status          <span class="kw">VARCHAR2</span>(<span class="num">20</span>)   <span class="kw">DEFAULT</span> <span class="str">'RUNNING'</span>,
+    findings_total  <span class="kw">NUMBER</span>,
+    findings_pass   <span class="kw">NUMBER</span>,
+    findings_fail   <span class="kw">NUMBER</span>,
+    findings_new    <span class="kw">NUMBER</span>,
+    findings_closed <span class="kw">NUMBER</span>
+);</pre>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════
+     USE CASE A
+════════════════════════════════════════════════════════════ -->
+<div class="pg-divider"></div>
+<div class="uc-header">
+  <div class="uc-badge a">A</div>
+  <div class="uc-title">
+    <h2>Use Case A — Security &amp; Controls Configuration Assessment</h2>
+    <p>Evaluate security-relevant configuration settings against an approved baseline. Produces pass/fail per item, with observed value, expected value, and evidence.</p>
+  </div>
+</div>
+<div class="uc-divider a"></div>
+
+<div class="section">
+  <div class="outcome a">
+    <div class="outcome-label">Assessment Outcome</div>
+    <h4>Pass / Fail (or Deviation) per Configuration Item</h4>
+    <ul>
+      <li>Observed value vs. expected baseline value</li>
+      <li>Supporting evidence (API response, extracted config)</li>
+      <li>Severity: CRITICAL | HIGH | MEDIUM | LOW</li>
+      <li>Remediation guidance and owner assignment</li>
+    </ul>
+  </div>
+
+  <h3 class="a">A.1 — Configuration Baseline Rules Library</h3>
+  <p>All rules are stored as data rows — business analysts can add or modify rules without code changes. Each rule defines what to check, how to compare it, and what the expected value is.</p>
+
+  <div class="cb">
+    <div class="cb-hdr"><span class="cb-lang">SQL — Baseline Rules Schema</span><div class="dots"><span></span><span></span><span></span></div></div>
+    <pre><span class="kw">CREATE TABLE</span> sod_config_rules (
+    rule_id          <span class="kw">NUMBER</span>         <span class="kw">GENERATED BY DEFAULT ON NULL AS IDENTITY PRIMARY KEY</span>,
+    rule_code        <span class="kw">VARCHAR2</span>(<span class="num">100</span>)  <span class="kw">NOT NULL UNIQUE</span>,
+    category         <span class="kw">VARCHAR2</span>(<span class="num">100</span>)  <span class="kw">NOT NULL</span>, <span class="cm">-- PASSWORD_POLICY | MFA | ROLE_MGMT | AUDIT | DATA_SECURITY</span>
+    control_name     <span class="kw">VARCHAR2</span>(<span class="num">500</span>)  <span class="kw">NOT NULL</span>,
+    description      <span class="kw">VARCHAR2</span>(<span class="num">2000</span>),
+    source_path      <span class="kw">VARCHAR2</span>(<span class="num">1000</span>), <span class="cm">-- API endpoint or config key path</span>
+    expected_value   <span class="kw">VARCHAR2</span>(<span class="num">500</span>),  <span class="cm">-- what the setting MUST be</span>
+    expected_operator <span class="kw">VARCHAR2</span>(<span class="num">20</span>)  <span class="cm">-- EQ | NEQ | GTE | LTE | CONTAINS | REGEX</span>
+                      <span class="kw">DEFAULT</span> <span class="str">'EQ'</span>,
+    severity         <span class="kw">VARCHAR2</span>(<span class="num">20</span>)   <span class="kw">CHECK</span> (severity <span class="kw">IN</span> (<span class="str">'CRITICAL'</span>,<span class="str">'HIGH'</span>,<span class="str">'MEDIUM'</span>,<span class="str">'LOW'</span>)),
+    remediation      <span class="kw">VARCHAR2</span>(<span class="num">2000</span>),
+    is_active        <span class="kw">VARCHAR2</span>(<span class="num">1</span>)    <span class="kw">DEFAULT</span> <span class="str">'Y'</span>,
+    effective_from   <span class="kw">DATE</span>           <span class="kw">DEFAULT</span> <span class="fn">TRUNC</span>(<span class="kw">SYSDATE</span>),
+    effective_to     <span class="kw">DATE</span>,
+    ruleset_version  <span class="kw">VARCHAR2</span>(<span class="num">20</span>)   <span class="kw">DEFAULT</span> <span class="str">'1.0'</span>
+);
+
+<span class="cm">-- ── Pre-seeded baseline rules for Oracle Fusion Cloud</span>
+<span class="kw">INSERT ALL</span>
+<span class="kw">INTO</span> sod_config_rules (rule_code, category, control_name, source_path, expected_value, expected_operator, severity, remediation)
+<span class="kw">VALUES</span> (<span class="str">'PWD-001'</span>, <span class="str">'PASSWORD_POLICY'</span>, <span class="str">'Minimum password length'</span>,
+        <span class="str">'/hcmRestApi/resources/11.13.18.05/securitySettings/passwordPolicy/minLength'</span>,
+        <span class="str">'12'</span>, <span class="str">'GTE'</span>, <span class="str">'HIGH'</span>, <span class="str">'Set minimum password length to 12 or more in Security Console'</span>)
+<span class="kw">INTO</span> sod_config_rules (rule_code, category, control_name, source_path, expected_value, expected_operator, severity, remediation)
+<span class="kw">VALUES</span> (<span class="str">'MFA-001'</span>, <span class="str">'MFA'</span>, <span class="str">'MFA required for admin roles'</span>,
+        <span class="str">'/hcmRestApi/resources/11.13.18.05/securitySettings/mfa/adminRequired'</span>,
+        <span class="str">'true'</span>, <span class="str">'EQ'</span>, <span class="str">'CRITICAL'</span>, <span class="str">'Enable mandatory MFA for all privileged/admin roles'</span>)
+<span class="kw">INTO</span> sod_config_rules (rule_code, category, control_name, source_path, expected_value, expected_operator, severity, remediation)
+<span class="kw">VALUES</span> (<span class="str">'LOCK-001'</span>, <span class="str">'PASSWORD_POLICY'</span>, <span class="str">'Account lockout after failed attempts'</span>,
+        <span class="str">'/hcmRestApi/resources/11.13.18.05/securitySettings/lockout/maxAttempts'</span>,
+        <span class="str">'5'</span>, <span class="str">'LTE'</span>, <span class="str">'HIGH'</span>, <span class="str">'Set max failed login attempts to 5 or fewer'</span>)
+<span class="kw">INTO</span> sod_config_rules (rule_code, category, control_name, source_path, expected_value, expected_operator, severity, remediation)
+<span class="kw">VALUES</span> (<span class="str">'SESS-001'</span>, <span class="str">'PASSWORD_POLICY'</span>, <span class="str">'Session timeout (idle) in minutes'</span>,
+        <span class="str">'/hcmRestApi/resources/11.13.18.05/securitySettings/session/idleTimeout'</span>,
+        <span class="str">'30'</span>, <span class="str">'LTE'</span>, <span class="str">'MEDIUM'</span>, <span class="str">'Set idle session timeout to 30 minutes or less'</span>)
+<span class="kw">INTO</span> sod_config_rules (rule_code, category, control_name, source_path, expected_value, expected_operator, severity, remediation)
+<span class="kw">VALUES</span> (<span class="str">'AUDIT-001'</span>, <span class="str">'AUDIT'</span>, <span class="str">'Audit trail enabled'</span>,
+        <span class="str">'/hcmRestApi/resources/11.13.18.05/auditSettings/enabled'</span>,
+        <span class="str">'true'</span>, <span class="str">'EQ'</span>, <span class="str">'CRITICAL'</span>, <span class="str">'Enable application audit trail in Security Console'</span>)
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> DUAL;
+<span class="kw">COMMIT</span>;</pre>
+  </div>
+
+  <h3 class="a">A.2 — Assessment Results Table</h3>
+
+  <div class="cb">
+    <div class="cb-hdr"><span class="cb-lang">SQL — Assessment Findings Table</span><div class="dots"><span></span><span></span><span></span></div></div>
+    <pre><span class="kw">CREATE TABLE</span> sod_config_findings (
+    finding_id       <span class="kw">NUMBER</span>         <span class="kw">GENERATED BY DEFAULT ON NULL AS IDENTITY PRIMARY KEY</span>,
+    run_id           <span class="kw">VARCHAR2</span>(<span class="num">100</span>)  <span class="kw">NOT NULL REFERENCES</span> sod_assessment_runs(run_id),
+    rule_id          <span class="kw">NUMBER</span>         <span class="kw">NOT NULL REFERENCES</span> sod_config_rules(rule_id),
+    rule_code        <span class="kw">VARCHAR2</span>(<span class="num">100</span>),
+    result           <span class="kw">VARCHAR2</span>(<span class="num">10</span>)   <span class="kw">NOT NULL CHECK</span> (result <span class="kw">IN</span> (<span class="str">'PASS'</span>,<span class="str">'FAIL'</span>,<span class="str">'ERROR'</span>)),
+    observed_value   <span class="kw">VARCHAR2</span>(<span class="num">1000</span>),  <span class="cm">-- what was actually found</span>
+    expected_value   <span class="kw">VARCHAR2</span>(<span class="num">1000</span>),  <span class="cm">-- what was required</span>
+    deviation_detail <span class="kw">VARCHAR2</span>(<span class="num">4000</span>),  <span class="cm">-- human-readable diff</span>
+    evidence_json    <span class="kw">CLOB</span>,            <span class="cm">-- raw API response stored as evidence</span>
+    severity         <span class="kw">VARCHAR2</span>(<span class="num">20</span>),
+    is_new_finding   <span class="kw">VARCHAR2</span>(<span class="num">1</span>)    <span class="kw">DEFAULT</span> <span class="str">'Y'</span>, <span class="cm">-- Y if not present in prior run</span>
+    prior_result     <span class="kw">VARCHAR2</span>(<span class="num">10</span>),               <span class="cm">-- result from previous run</span>
+    assessed_at      <span class="kw">TIMESTAMP</span>      <span class="kw">DEFAULT SYSTIMESTAMP</span>
+);</pre>
+  </div>
+
+  <h3 class="a">A.3 — Assessment Engine (PL/SQL)</h3>
+
+  <div class="cb">
+    <div class="cb-hdr"><span class="cb-lang">SQL — pkg_sod_assess_a: Security Controls Engine</span><div class="dots"><span></span><span></span><span></span></div></div>
+    <pre><span class="kw">CREATE OR REPLACE PACKAGE BODY</span> pkg_sod_assess_a <span class="kw">AS</span>
+
+<span class="cm">-- ── Main entry point: evaluate all active rules for a run</span>
+<span class="kw">PROCEDURE</span> <span class="fn">prc_run_assessment</span> (
+    p_run_id     <span class="kw">IN VARCHAR2</span>,
+    p_environment <span class="kw">IN VARCHAR2</span> <span class="kw">DEFAULT</span> <span class="str">'PROD'</span>
+) <span class="kw">AS</span>
+    v_pass   <span class="kw">NUMBER</span> := <span class="num">0</span>;
+    v_fail   <span class="kw">NUMBER</span> := <span class="num">0</span>;
+<span class="kw">BEGIN</span>
+    <span class="kw">FOR</span> rule <span class="kw">IN</span> (
+        <span class="kw">SELECT</span> *
+        <span class="kw">FROM</span>   sod_config_rules
+        <span class="kw">WHERE</span>  is_active = <span class="str">'Y'</span>
+        <span class="kw">AND</span>   (effective_to <span class="kw">IS NULL OR</span> effective_to >= <span class="kw">TRUNC</span>(<span class="kw">SYSDATE</span>))
+        <span class="kw">ORDER BY</span> category, rule_code
+    ) <span class="kw">LOOP</span>
+        <span class="fn">prc_evaluate_rule</span>(p_run_id, rule.rule_id, p_environment, v_pass, v_fail);
+    <span class="kw">END LOOP</span>;
+
+    <span class="cm">-- Update run summary</span>
+    <span class="kw">UPDATE</span> sod_assessment_runs
+    <span class="kw">SET</span>    status = <span class="str">'COMPLETE'</span>, completed_at = <span class="kw">SYSTIMESTAMP</span>,
+           findings_total = v_pass + v_fail,
+           findings_pass  = v_pass, findings_fail = v_fail
+    <span class="kw">WHERE</span>  run_id = p_run_id;
+    <span class="kw">COMMIT</span>;
+<span class="kw">END</span> prc_run_assessment;
+
+<span class="cm">-- ── Evaluate one rule: fetch config value, compare, write finding</span>
+<span class="kw">PROCEDURE</span> <span class="fn">prc_evaluate_rule</span> (
+    p_run_id  <span class="kw">IN VARCHAR2</span>, p_rule_id <span class="kw">IN NUMBER</span>,
+    p_env     <span class="kw">IN VARCHAR2</span>,
+    io_pass   <span class="kw">IN OUT NUMBER</span>, io_fail <span class="kw">IN OUT NUMBER</span>
+) <span class="kw">AS</span>
+    v_rule       sod_config_rules%ROWTYPE;
+    v_observed   <span class="kw">VARCHAR2</span>(<span class="num">1000</span>);
+    v_result     <span class="kw">VARCHAR2</span>(<span class="num">10</span>);
+    v_detail     <span class="kw">VARCHAR2</span>(<span class="num">4000</span>);
+    v_evidence   <span class="kw">CLOB</span>;
+    v_prior      <span class="kw">VARCHAR2</span>(<span class="num">10</span>);
+<span class="kw">BEGIN</span>
+    <span class="kw">SELECT</span> * <span class="kw">INTO</span> v_rule <span class="kw">FROM</span> sod_config_rules <span class="kw">WHERE</span> rule_id = p_rule_id;
+
+    <span class="cm">-- Fetch observed value from pre-loaded config staging table</span>
+    <span class="cm">-- (loaded by connector pipeline into sod_config_staging before assessment)</span>
+    <span class="kw">BEGIN</span>
+        <span class="kw">SELECT</span> config_value, raw_response
+        <span class="kw">INTO</span>   v_observed, v_evidence
+        <span class="kw">FROM</span>   sod_config_staging
+        <span class="kw">WHERE</span>  config_path = v_rule.source_path
+        <span class="kw">AND</span>    environment = p_env
+        <span class="kw">AND</span>    ROWNUM = <span class="num">1</span>;
+    <span class="kw">EXCEPTION WHEN NO_DATA_FOUND THEN</span>
+        v_observed := <span class="kw">NULL</span>; v_result := <span class="str">'ERROR'</span>;
+        v_detail   := <span class="str">'Config item not found in staging — connector may not have extracted it'</span>;
+    <span class="kw">END</span>;
+
+    <span class="cm">-- Apply comparison operator</span>
+    <span class="kw">IF</span> v_result <span class="kw">IS NULL THEN</span>
+        v_result := <span class="fn">fn_compare</span>(v_observed, v_rule.expected_value, v_rule.expected_operator);
+        <span class="kw">IF</span> v_result = <span class="str">'FAIL'</span> <span class="kw">THEN</span>
+            v_detail := <span class="str">'Expected: '</span> || v_rule.expected_operator || <span class="str">' '</span> || v_rule.expected_value
+                     || <span class="str">' | Observed: '</span> || <span class="fn">NVL</span>(v_observed, <span class="str">'(null)'</span>);
+        <span class="kw">END IF</span>;
+    <span class="kw">END IF</span>;
+
+    <span class="cm">-- Get prior run result for run-over-run comparison</span>
+    <span class="kw">BEGIN</span>
+        <span class="kw">SELECT</span> result <span class="kw">INTO</span> v_prior
+        <span class="kw">FROM</span>   sod_config_findings f
+        <span class="kw">JOIN</span>   sod_assessment_runs r <span class="kw">ON</span> f.run_id = r.run_id
+        <span class="kw">WHERE</span>  f.rule_id = p_rule_id
+        <span class="kw">AND</span>    r.use_case = <span class="str">'A'</span>
+        <span class="kw">AND</span>    r.status = <span class="str">'COMPLETE'</span>
+        <span class="kw">ORDER BY</span> r.completed_at <span class="kw">DESC FETCH FIRST</span> <span class="num">1</span> <span class="kw">ROWS ONLY</span>;
+    <span class="kw">EXCEPTION WHEN NO_DATA_FOUND THEN</span>
+        v_prior := <span class="kw">NULL</span>;
+    <span class="kw">END</span>;
+
+    <span class="cm">-- Write finding</span>
+    <span class="kw">INSERT INTO</span> sod_config_findings (
+        run_id, rule_id, rule_code, result,
+        observed_value, expected_value, deviation_detail,
+        evidence_json, severity, is_new_finding, prior_result
+    ) <span class="kw">VALUES</span> (
+        p_run_id, p_rule_id, v_rule.rule_code, v_result,
+        v_observed, v_rule.expected_value, v_detail,
+        v_evidence, v_rule.severity,
+        <span class="kw">CASE WHEN</span> v_prior <span class="kw">IS NULL OR</span> v_prior != v_result <span class="kw">THEN</span> <span class="str">'Y'</span> <span class="kw">ELSE</span> <span class="str">'N'</span> <span class="kw">END</span>,
+        v_prior
+    );
+
+    <span class="kw">IF</span> v_result = <span class="str">'PASS'</span> <span class="kw">THEN</span> io_pass := io_pass + <span class="num">1</span>;
+    <span class="kw">ELSE</span>                        io_fail := io_fail + <span class="num">1</span>;
+    <span class="kw">END IF</span>;
+<span class="kw">END</span> prc_evaluate_rule;
+
+<span class="cm">-- ── Comparison operator: applies EQ | NEQ | GTE | LTE | CONTAINS | REGEX</span>
+<span class="kw">FUNCTION</span> <span class="fn">fn_compare</span>(
+    p_observed <span class="kw">IN VARCHAR2</span>, p_expected <span class="kw">IN VARCHAR2</span>, p_op <span class="kw">IN VARCHAR2</span>
+) <span class="kw">RETURN VARCHAR2</span> <span class="kw">AS</span>
+<span class="kw">BEGIN</span>
+    <span class="kw">RETURN CASE</span> p_op
+        <span class="kw">WHEN</span> <span class="str">'EQ'</span>       <span class="kw">THEN CASE WHEN</span> p_observed = p_expected        <span class="kw">THEN</span> <span class="str">'PASS'</span> <span class="kw">ELSE</span> <span class="str">'FAIL'</span> <span class="kw">END</span>
+        <span class="kw">WHEN</span> <span class="str">'NEQ'</span>      <span class="kw">THEN CASE WHEN</span> p_observed != p_expected       <span class="kw">THEN</span> <span class="str">'PASS'</span> <span class="kw">ELSE</span> <span class="str">'FAIL'</span> <span class="kw">END</span>
+        <span class="kw">WHEN</span> <span class="str">'GTE'</span>      <span class="kw">THEN CASE WHEN</span> <span class="fn">TO_NUMBER</span>(p_observed) >= <span class="fn">TO_NUMBER</span>(p_expected) <span class="kw">THEN</span> <span class="str">'PASS'</span> <span class="kw">ELSE</span> <span class="str">'FAIL'</span> <span class="kw">END</span>
+        <span class="kw">WHEN</span> <span class="str">'LTE'</span>      <span class="kw">THEN CASE WHEN</span> <span class="fn">TO_NUMBER</span>(p_observed) &lt;= <span class="fn">TO_NUMBER</span>(p_expected) <span class="kw">THEN</span> <span class="str">'PASS'</span> <span class="kw">ELSE</span> <span class="str">'FAIL'</span> <span class="kw">END</span>
+        <span class="kw">WHEN</span> <span class="str">'CONTAINS'</span>  <span class="kw">THEN CASE WHEN</span> <span class="fn">INSTR</span>(p_observed, p_expected) > <span class="num">0</span> <span class="kw">THEN</span> <span class="str">'PASS'</span> <span class="kw">ELSE</span> <span class="str">'FAIL'</span> <span class="kw">END</span>
+        <span class="kw">WHEN</span> <span class="str">'REGEX'</span>    <span class="kw">THEN CASE WHEN</span> <span class="fn">REGEXP_LIKE</span>(p_observed, p_expected) <span class="kw">THEN</span> <span class="str">'PASS'</span> <span class="kw">ELSE</span> <span class="str">'FAIL'</span> <span class="kw">END</span>
+        <span class="kw">ELSE</span> <span class="str">'ERROR'</span>
+    <span class="kw">END</span>;
+<span class="kw">END</span> fn_compare;
+
+<span class="kw">END</span> pkg_sod_assess_a;
+/</pre>
+  </div>
+
+  <h3 class="a">A.4 — Sample Assessment Output</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Rule Code</th><th>Control Name</th><th>Observed</th><th>Expected</th><th>Result</th><th>Severity</th><th>New</th></tr></thead>
+    <tbody>
+      <tr><td>PWD-001</td><td>Minimum password length</td><td>8</td><td>&gt;= 12</td><td><span class="badge fail">FAIL</span></td><td><span class="badge high">HIGH</span></td><td>Yes</td></tr>
+      <tr><td>MFA-001</td><td>MFA required for admin roles</td><td>true</td><td>EQ true</td><td><span class="badge pass">PASS</span></td><td><span class="badge high">CRITICAL</span></td><td>No</td></tr>
+      <tr><td>LOCK-001</td><td>Account lockout max attempts</td><td>10</td><td>&lt;= 5</td><td><span class="badge fail">FAIL</span></td><td><span class="badge high">HIGH</span></td><td>Yes</td></tr>
+      <tr><td>SESS-001</td><td>Session idle timeout (min)</td><td>30</td><td>&lt;= 30</td><td><span class="badge pass">PASS</span></td><td><span class="badge med">MEDIUM</span></td><td>No</td></tr>
+      <tr><td>AUDIT-001</td><td>Audit trail enabled</td><td>true</td><td>EQ true</td><td><span class="badge pass">PASS</span></td><td><span class="badge high">CRITICAL</span></td><td>No</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 class="a">A.5 — Trigger Assessment Run</h3>
+  <div class="cb">
+    <div class="cb-hdr"><span class="cb-lang">SQL — Trigger Use Case A assessment</span><div class="dots"><span></span><span></span><span></span></div></div>
+    <pre><span class="cm">-- Scheduled or manual: insert run record then execute engine</span>
+<span class="kw">DECLARE</span>
+    v_run_id <span class="kw">VARCHAR2</span>(<span class="num">100</span>) := <span class="fn">SYS_GUID</span>();
+<span class="kw">BEGIN</span>
+    <span class="kw">INSERT INTO</span> sod_assessment_runs (run_id, use_case, environment, triggered_by)
+    <span class="kw">VALUES</span> (v_run_id, <span class="str">'A'</span>, <span class="str">'PROD'</span>, <span class="str">'SCHEDULED'</span>);
+    <span class="kw">COMMIT</span>;
+
+    pkg_sod_assess_a.<span class="fn">prc_run_assessment</span>(v_run_id, <span class="str">'PROD'</span>);
+
+    DBMS_OUTPUT.<span class="fn">PUT_LINE</span>(<span class="str">'Run complete: '</span> || v_run_id);
+<span class="kw">END</span>;
+/</pre>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════
+     USE CASE B
+════════════════════════════════════════════════════════════ -->
+<div class="pg-divider"></div>
+<div class="uc-header">
+  <div class="uc-badge b">B</div>
+  <div class="uc-title">
+    <h2>Use Case B — Sensitive Access Assessment</h2>
+    <p>Identify users who hold access to sensitive functions by traversing the full role hierarchy. Produces a list of users, the granting access path, and risk context.</p>
+  </div>
+</div>
+<div class="uc-divider b"></div>
+
+<div class="section">
+  <div class="outcome b">
+    <div class="outcome-label">Assessment Outcome</div>
+    <h4>Users with Sensitive Access + Full Access Path</h4>
+    <ul>
+      <li>User → Job Role → Duty Role → Privilege chain</li>
+      <li>Which sensitive function grants the access</li>
+      <li>Risk context: how many users hold this function</li>
+      <li>Certification-ready export for access reviews</li>
+    </ul>
+  </div>
+
+  <h3 class="b">B.1 — Sensitive Function Library</h3>
+
+  <div class="cb">
+    <div class="cb-hdr"><span class="cb-lang">SQL — Sensitive Functions Catalog</span><div class="dots"><span></span><span></span><span></span></div></div>
+    <pre><span class="kw">CREATE TABLE</span> sod_sensitive_functions (
+    function_id     <span class="kw">NUMBER</span>         <span class="kw">GENERATED BY DEFAULT ON NULL AS IDENTITY PRIMARY KEY</span>,
+    function_code   <span class="kw">VARCHAR2</span>(<span class="num">100</span>)  <span class="kw">NOT NULL UNIQUE</span>,
+    function_name   <span class="kw">VARCHAR2</span>(<span class="num">500</span>)  <span class="kw">NOT NULL</span>,
+    description     <span class="kw">VARCHAR2</span>(<span class="num">2000</span>),
+    risk_level      <span class="kw">VARCHAR2</span>(<span class="num">20</span>)   <span class="kw">CHECK</span> (risk_level <span class="kw">IN</span> (<span class="str">'CRITICAL'</span>,<span class="str">'HIGH'</span>,<span class="str">'MEDIUM'</span>,<span class="str">'LOW'</span>)),
+    module          <span class="kw">VARCHAR2</span>(<span class="num">100</span>),  <span class="cm">-- PROCUREMENT | FINANCE | HCM | PAYROLL</span>
+    is_active       <span class="kw">VARCHAR2</span>(<span class="num">1</span>)    <span class="kw">DEFAULT</span> <span class="str">'Y'</span>
+);
+
+<span class="cm">-- ── Link sensitive function to the privilege codes that grant it</span>
+<span class="kw">CREATE TABLE</span> sod_sensitive_function_privs (
+    function_id     <span class="kw">NUMBER</span>   <span class="kw">NOT NULL REFERENCES</span> sod_sensitive_functions(function_id),
+    role_code       <span class="kw">VARCHAR2</span>(<span class="num">200</span>) <span class="kw">NOT NULL</span>,  <span class="cm">-- privilege / duty code that grants the function</span>
+    <span class="kw">CONSTRAINT</span> pk_sfp <span class="kw">PRIMARY KEY</span> (function_id, role_code)
+);
+
+<span class="cm">-- ── Seed: Oracle Fusion sensitive functions</span>
+<span class="kw">INSERT ALL</span>
+<span class="kw">INTO</span> sod_sensitive_functions (function_code, function_name, risk_level, module)
+    <span class="kw">VALUES</span> (<span class="str">'MANAGE_SUPPLIERS'</span>, <span class="str">'Manage Suppliers'</span>, <span class="str">'CRITICAL'</span>, <span class="str">'PROCUREMENT'</span>)
+<span class="kw">INTO</span> sod_sensitive_functions (function_code, function_name, risk_level, module)
+    <span class="kw">VALUES</span> (<span class="str">'CREATE_PAYMENTS'</span>, <span class="str">'Create Payments'</span>, <span class="str">'CRITICAL'</span>, <span class="str">'FINANCE'</span>)
+<span class="kw">INTO</span> sod_sensitive_functions (function_code, function_name, risk_level, module)
+    <span class="kw">VALUES</span> (<span class="str">'MANAGE_USERS'</span>, <span class="str">'Manage Users'</span>, <span class="str">'HIGH'</span>, <span class="str">'HCM'</span>)
+<span class="kw">INTO</span> sod_sensitive_functions (function_code, function_name, risk_level, module)
+    <span class="kw">VALUES</span> (<span class="str">'APPROVE_INVOICES'</span>, <span class="str">'Approve Invoices'</span>, <span class="str">'HIGH'</span>, <span class="str">'FINANCE'</span>)
+<span class="kw">INTO</span> sod_sensitive_functions (function_code, function_name, risk_level, module)
+    <span class="kw">VALUES</span> (<span class="str">'PROCESS_PAYROLL'</span>, <span class="str">'Process Payroll'</span>, <span class="str">'CRITICAL'</span>, <span class="str">'PAYROLL'</span>)
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> DUAL;
+<span class="kw">COMMIT</span>;</pre>
+  </div>
+
+  <h3 class="b">B.2 — Role Hierarchy Flattening (Prerequisite Step)</h3>
+
+  <div class="cb">
+    <div class="cb-hdr"><span class="cb-lang">SQL — Recursive hierarchy flattening with CONNECT BY</span><div class="dots"><span></span><span></span><span></span></div></div>
+    <pre><span class="cm">-- ── Rebuild the flat hierarchy after every ingestion run</span>
+<span class="cm">-- ── Uses Oracle CONNECT BY for deep role tree traversal</span>
+<span class="kw">CREATE OR REPLACE PROCEDURE</span> <span class="fn">prc_flatten_role_hierarchy</span> <span class="kw">AS</span>
+<span class="kw">BEGIN</span>
+    <span class="cm">-- Clear previous snapshot</span>
+    <span class="kw">DELETE FROM</span> sod_role_hierarchy_flat;
+
+    <span class="cm">-- Recursive insert: for every role, record its full ancestor chain</span>
+    <span class="kw">INSERT INTO</span> sod_role_hierarchy_flat (role_id, ancestor_id, depth, path)
+    <span class="kw">SELECT</span>
+        r.role_id,
+        <span class="fn">CONNECT_BY_ROOT</span> r.role_id        <span class="kw">AS</span> ancestor_id,
+        <span class="fn">LEVEL</span> - <span class="num">1</span>                         <span class="kw">AS</span> depth,
+        <span class="fn">SYS_CONNECT_BY_PATH</span>(r.role_code, <span class="str">' > '</span>) <span class="kw">AS</span> path
+    <span class="kw">FROM</span> sod_roles r
+    <span class="kw">START WITH</span> r.parent_role_id <span class="kw">IS NULL</span>   <span class="cm">-- top-level Job Roles</span>
+    <span class="kw">CONNECT BY PRIOR</span> r.role_id = r.parent_role_id
+    <span class="kw">AND</span> <span class="fn">LEVEL</span> &lt;= <span class="num">20</span>;                       <span class="cm">-- guard against cycles</span>
+
+    <span class="kw">COMMIT</span>;
+<span class="kw">END</span> prc_flatten_role_hierarchy;
+/
+
+<span class="cm">-- ── Also index for fast lookup</span>
+<span class="kw">CREATE INDEX</span> idx_rhf_ancestor <span class="kw">ON</span> sod_role_hierarchy_flat (ancestor_id);
+<span class="kw">CREATE INDEX</span> idx_rhf_role    <span class="kw">ON</span> sod_role_hierarchy_flat (role_id);</pre>
+  </div>
+
+  <h3 class="b">B.3 — Sensitive Access Resolution Engine</h3>
+
+  <div class="cb">
+    <div class="cb-hdr"><span class="cb-lang">SQL — pkg_sod_assess_b: Sensitive Access Engine</span><div class="dots"><span></span><span></span><span></span></div></div>
+    <pre><span class="kw">CREATE TABLE</span> sod_sensitive_access_results (
+    result_id       <span class="kw">NUMBER</span>         <span class="kw">GENERATED BY DEFAULT ON NULL AS IDENTITY PRIMARY KEY</span>,
+    run_id          <span class="kw">VARCHAR2</span>(<span class="num">100</span>)  <span class="kw">NOT NULL REFERENCES</span> sod_assessment_runs(run_id),
+    function_id     <span class="kw">NUMBER</span>         <span class="kw">NOT NULL REFERENCES</span> sod_sensitive_functions(function_id),
+    function_code   <span class="kw">VARCHAR2</span>(<span class="num">100</span>),
+    user_id         <span class="kw">NUMBER</span>         <span class="kw">NOT NULL REFERENCES</span> sod_users(user_id),
+    username        <span class="kw">VARCHAR2</span>(<span class="num">255</span>),
+    granting_role_code  <span class="kw">VARCHAR2</span>(<span class="num">200</span>),   <span class="cm">-- direct role assigned to user</span>
+    access_path     <span class="kw">VARCHAR2</span>(<span class="num">4000</span>),     <span class="cm">-- JobRole > Duty > Privilege chain</span>
+    path_depth      <span class="kw">NUMBER</span>,
+    risk_level      <span class="kw">VARCHAR2</span>(<span class="num">20</span>),
+    is_new          <span class="kw">VARCHAR2</span>(<span class="num">1</span>) <span class="kw">DEFAULT</span> <span class="str">'Y'</span>,   <span class="cm">-- not in prior run?</span>
+    assessed_at     <span class="kw">TIMESTAMP DEFAULT SYSTIMESTAMP</span>
+);
+
+<span class="cm">-- ── Core resolution query: user → function via role hierarchy</span>
+<span class="kw">CREATE OR REPLACE PROCEDURE</span> <span class="fn">prc_run_sensitive_access</span> (p_run_id <span class="kw">IN VARCHAR2</span>) <span class="kw">AS</span>
+<span class="kw">BEGIN</span>
+    <span class="cm">-- Step 1: Ensure hierarchy is fresh</span>
+    <span class="fn">prc_flatten_role_hierarchy</span>();
+
+    <span class="cm">-- Step 2: Resolve user → sensitive function through full hierarchy</span>
+    <span class="kw">INSERT INTO</span> sod_sensitive_access_results (
+        run_id, function_id, function_code,
+        user_id, username, granting_role_code,
+        access_path, path_depth, risk_level, is_new
+    )
+    <span class="kw">SELECT</span>
+        p_run_id,
+        sf.function_id,
+        sf.function_code,
+        u.user_id,
+        u.username,
+        ur.role_id                       <span class="kw">AS</span> granting_role_code,
+        <span class="str">'User:'</span> || u.username
+            || rhf.path                  <span class="kw">AS</span> access_path,
+        rhf.depth                        <span class="kw">AS</span> path_depth,
+        sf.risk_level,
+        <span class="str">'Y'</span>                              <span class="kw">AS</span> is_new  <span class="cm">-- refined in step 3</span>
+    <span class="kw">FROM</span>
+        sod_users                     u
+        <span class="kw">JOIN</span> sod_user_roles           ur  <span class="kw">ON</span> ur.user_id  = u.user_id
+        <span class="kw">JOIN</span> sod_role_hierarchy_flat  rhf <span class="kw">ON</span> rhf.ancestor_id = ur.role_id
+        <span class="kw">JOIN</span> sod_sensitive_function_privs sfp <span class="kw">ON</span> sfp.role_code = (
+            <span class="kw">SELECT</span> role_code <span class="kw">FROM</span> sod_roles <span class="kw">WHERE</span> role_id = rhf.role_id
+        )
+        <span class="kw">JOIN</span> sod_sensitive_functions  sf  <span class="kw">ON</span> sf.function_id = sfp.function_id
+    <span class="kw">WHERE</span>
+        u.is_active = <span class="str">'Y'</span>
+        <span class="kw">AND</span> sf.is_active = <span class="str">'Y'</span>;
+
+    <span class="cm">-- Step 3: Mark records NOT present in prior run as is_new='N'</span>
+    <span class="kw">UPDATE</span> sod_sensitive_access_results r_new
+    <span class="kw">SET</span>    r_new.is_new = <span class="str">'N'</span>
+    <span class="kw">WHERE</span>  r_new.run_id = p_run_id
+    <span class="kw">AND</span>    <span class="kw">EXISTS</span> (
+        <span class="kw">SELECT</span> <span class="num">1</span>
+        <span class="kw">FROM</span>   sod_sensitive_access_results r_prev
+        <span class="kw">JOIN</span>   sod_assessment_runs ar <span class="kw">ON</span> r_prev.run_id = ar.run_id
+        <span class="kw">WHERE</span>  ar.use_case = <span class="str">'B'</span>
+        <span class="kw">AND</span>    ar.status = <span class="str">'COMPLETE'</span>
+        <span class="kw">AND</span>    r_prev.user_id    = r_new.user_id
+        <span class="kw">AND</span>    r_prev.function_id = r_new.function_id
+    );
+
+    <span class="kw">UPDATE</span> sod_assessment_runs
+    <span class="kw">SET</span>    status = <span class="str">'COMPLETE'</span>, completed_at = <span class="kw">SYSTIMESTAMP</span>,
+           findings_total = (<span class="kw">SELECT COUNT</span>(*) <span class="kw">FROM</span> sod_sensitive_access_results <span class="kw">WHERE</span> run_id = p_run_id),
+           findings_new   = (<span class="kw">SELECT COUNT</span>(*) <span class="kw">FROM</span> sod_sensitive_access_results <span class="kw">WHERE</span> run_id = p_run_id <span class="kw">AND</span> is_new=<span class="str">'Y'</span>)
+    <span class="kw">WHERE</span>  run_id = p_run_id;
+    <span class="kw">COMMIT</span>;
+<span class="kw">END</span>;
+/</pre>
+  </div>
+
+  <h3 class="b">B.4 — Sample Access Report</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Sensitive Function</th><th>Username</th><th>Risk</th><th>Access Path</th><th>Depth</th><th>New?</th></tr></thead>
+    <tbody>
+      <tr><td>Manage Suppliers</td><td>jsmith@co.com</td><td><span class="badge high">CRITICAL</span></td><td>User &gt; AP_MANAGER_JR &gt; AP_SUPPLIER_DUTY &gt; MANAGE_SUPPLIERS_PRIV</td><td>3</td><td>Yes</td></tr>
+      <tr><td>Create Payments</td><td>jsmith@co.com</td><td><span class="badge high">CRITICAL</span></td><td>User &gt; AP_MANAGER_JR &gt; PAYMENT_DUTY &gt; CREATE_PAYMENT_PRIV</td><td>3</td><td>No</td></tr>
+      <tr><td>Manage Users</td><td>alee@co.com</td><td><span class="badge high">HIGH</span></td><td>User &gt; IT_ADMIN_JR &gt; USER_MGMT_DUTY &gt; MANAGE_USER_PRIV</td><td>3</td><td>Yes</td></tr>
+      <tr><td>Approve Invoices</td><td>bpatel@co.com</td><td><span class="badge high">HIGH</span></td><td>User &gt; FINANCE_MGR_JR &gt; INVOICE_DUTY &gt; APPROVE_INV_PRIV</td><td>3</td><td>No</td></tr>
+    </tbody>
+  </table></div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════
+     USE CASE C
+════════════════════════════════════════════════════════════ -->
+<div class="pg-divider"></div>
+<div class="uc-header">
+  <div class="uc-badge c">C</div>
+  <div class="uc-title">
+    <h2>Use Case C — Segregation of Duties (SoD) Assessment</h2>
+    <p>Detect users or roles holding conflicting combinations of access from the SoD conflict matrix. Supports mitigating controls, exception workflow, and run-over-run violation tracking.</p>
+  </div>
+</div>
+<div class="uc-divider c"></div>
+
+<div class="section">
+  <div class="outcome c">
+    <div class="outcome-label">Assessment Outcome</div>
+    <h4>SoD Violations with Conflicting Functions + Access Paths</h4>
+    <ul>
+      <li>Implicated users/roles, conflicting function pair</li>
+      <li>Both access paths (how each function is granted)</li>
+      <li>Severity and recommended mitigating control</li>
+      <li>New violations highlighted vs. prior run</li>
+      <li>Exception/acceptance workflow with owner + expiry</li>
+    </ul>
+  </div>
+
+  <h3 class="c">C.1 — SoD Conflict Matrix (Ruleset)</h3>
+
+  <div class="cb">
+    <div class="cb-hdr"><span class="cb-lang">SQL — SoD Ruleset Schema + Seed Data</span><div class="dots"><span></span><span></span><span></span></div></div>
+    <pre><span class="kw">CREATE TABLE</span> sod_conflict_rules (
+    rule_id          <span class="kw">NUMBER</span>         <span class="kw">GENERATED BY DEFAULT ON NULL AS IDENTITY PRIMARY KEY</span>,
+    rule_code        <span class="kw">VARCHAR2</span>(<span class="num">100</span>)  <span class="kw">NOT NULL UNIQUE</span>,
+    rule_name        <span class="kw">VARCHAR2</span>(<span class="num">500</span>)  <span class="kw">NOT NULL</span>,
+    function_a_id    <span class="kw">NUMBER</span>         <span class="kw">NOT NULL REFERENCES</span> sod_sensitive_functions(function_id),
+    function_b_id    <span class="kw">NUMBER</span>         <span class="kw">NOT NULL REFERENCES</span> sod_sensitive_functions(function_id),
+    conflict_reason  <span class="kw">VARCHAR2</span>(<span class="num">2000</span>),
+    severity         <span class="kw">VARCHAR2</span>(<span class="num">20</span>)   <span class="kw">CHECK</span> (severity <span class="kw">IN</span> (<span class="str">'CRITICAL'</span>,<span class="str">'HIGH'</span>,<span class="str">'MEDIUM'</span>,<span class="str">'LOW'</span>)),
+    ruleset_version  <span class="kw">VARCHAR2</span>(<span class="num">20</span>)   <span class="kw">DEFAULT</span> <span class="str">'1.0'</span>,
+    is_active        <span class="kw">VARCHAR2</span>(<span class="num">1</span>)    <span class="kw">DEFAULT</span> <span class="str">'Y'</span>
+);
+
+<span class="cm">-- ── Seeded SoD conflict rules (core Oracle Fusion conflicts)</span>
+<span class="kw">INSERT ALL</span>
+<span class="kw">INTO</span> sod_conflict_rules (rule_code, rule_name, function_a_id, function_b_id, conflict_reason, severity)
+<span class="kw">VALUES</span> (
+    <span class="str">'SOD-001'</span>, <span class="str">'Maintain Supplier vs Process Payment'</span>,
+    (SELECT function_id FROM sod_sensitive_functions WHERE function_code='MANAGE_SUPPLIERS'),
+    (SELECT function_id FROM sod_sensitive_functions WHERE function_code='CREATE_PAYMENTS'),
+    <span class="str">'User can create fraudulent suppliers and pay them — no separation of payable lifecycle'</span>,
+    <span class="str">'CRITICAL'</span>
+)
+<span class="kw">INTO</span> sod_conflict_rules (rule_code, rule_name, function_a_id, function_b_id, conflict_reason, severity)
+<span class="kw">VALUES</span> (
+    <span class="str">'SOD-002'</span>, <span class="str">'Manage Users vs Approve Invoices'</span>,
+    (SELECT function_id FROM sod_sensitive_functions WHERE function_code='MANAGE_USERS'),
+    (SELECT function_id FROM sod_sensitive_functions WHERE function_code='APPROVE_INVOICES'),
+    <span class="str">'User can grant themselves invoice approval authority'</span>,
+    <span class="str">'HIGH'</span>
+)
+<span class="kw">INTO</span> sod_conflict_rules (rule_code, rule_name, function_a_id, function_b_id, conflict_reason, severity)
+<span class="kw">VALUES</span> (
+    <span class="str">'SOD-003'</span>, <span class="str">'Create Payments vs Process Payroll'</span>,
+    (SELECT function_id FROM sod_sensitive_functions WHERE function_code='CREATE_PAYMENTS'),
+    (SELECT function_id FROM sod_sensitive_functions WHERE function_code='PROCESS_PAYROLL'),
+    <span class="str">'User has control over both general payments and payroll disbursements'</span>,
+    <span class="str">'CRITICAL'</span>
+)
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> DUAL;
+<span class="kw">COMMIT</span>;</pre>
+  </div>
+
+  <h3 class="c">C.2 — Violation Detection Engine</h3>
+
+  <div class="cb">
+    <div class="cb-hdr"><span class="cb-lang">SQL — SoD Violations Table + Detection Procedure</span><div class="dots"><span></span><span></span><span></span></div></div>
+    <pre><span class="kw">CREATE TABLE</span> sod_violations (
+    violation_id     <span class="kw">NUMBER</span>         <span class="kw">GENERATED BY DEFAULT ON NULL AS IDENTITY PRIMARY KEY</span>,
+    run_id           <span class="kw">VARCHAR2</span>(<span class="num">100</span>)  <span class="kw">NOT NULL REFERENCES</span> sod_assessment_runs(run_id),
+    rule_id          <span class="kw">NUMBER</span>         <span class="kw">NOT NULL REFERENCES</span> sod_conflict_rules(rule_id),
+    rule_code        <span class="kw">VARCHAR2</span>(<span class="num">100</span>),
+    user_id          <span class="kw">NUMBER</span>         <span class="kw">NOT NULL REFERENCES</span> sod_users(user_id),
+    username         <span class="kw">VARCHAR2</span>(<span class="num">255</span>),
+    function_a_code  <span class="kw">VARCHAR2</span>(<span class="num">100</span>),
+    function_b_code  <span class="kw">VARCHAR2</span>(<span class="num">100</span>),
+    path_a           <span class="kw">VARCHAR2</span>(<span class="num">4000</span>), <span class="cm">-- access path granting function A</span>
+    path_b           <span class="kw">VARCHAR2</span>(<span class="num">4000</span>), <span class="cm">-- access path granting function B</span>
+    severity         <span class="kw">VARCHAR2</span>(<span class="num">20</span>),
+    status           <span class="kw">VARCHAR2</span>(<span class="num">20</span>)   <span class="kw">DEFAULT</span> <span class="str">'OPEN'</span>
+                     <span class="kw">CHECK</span> (status <span class="kw">IN</span> (<span class="str">'OPEN'</span>,<span class="str">'ACCEPTED'</span>,<span class="str">'MITIGATED'</span>,<span class="str">'RESOLVED'</span>)),
+    is_new           <span class="kw">VARCHAR2</span>(<span class="num">1</span>)    <span class="kw">DEFAULT</span> <span class="str">'Y'</span>,  <span class="cm">-- Y = not in prior run</span>
+    exception_id     <span class="kw">NUMBER</span>,        <span class="cm">-- FK to sod_exceptions if accepted/mitigated</span>
+    detected_at      <span class="kw">TIMESTAMP</span>      <span class="kw">DEFAULT SYSTIMESTAMP</span>
+);
+
+<span class="cm">-- ── Detection: cross-join use-case-B results for both functions of each rule</span>
+<span class="kw">CREATE OR REPLACE PROCEDURE</span> <span class="fn">prc_run_sod_detection</span> (p_run_id <span class="kw">IN VARCHAR2</span>) <span class="kw">AS</span>
+    v_prev_run_id <span class="kw">VARCHAR2</span>(<span class="num">100</span>);
+<span class="kw">BEGIN</span>
+    <span class="cm">-- ── Step 1: Resolve sensitive access for this run (Use Case B engine)</span>
+    <span class="fn">prc_run_sensitive_access</span>(p_run_id);
+
+    <span class="cm">-- ── Step 2: Detect conflicts — user holds BOTH function_a AND function_b</span>
+    <span class="kw">INSERT INTO</span> sod_violations (
+        run_id, rule_id, rule_code, user_id, username,
+        function_a_code, function_b_code, path_a, path_b, severity, is_new
+    )
+    <span class="kw">SELECT</span>
+        p_run_id,
+        cr.rule_id,
+        cr.rule_code,
+        a_access.user_id,
+        a_access.username,
+        a_access.function_code,
+        b_access.function_code,
+        a_access.access_path,
+        b_access.access_path,
+        cr.severity,
+        <span class="str">'Y'</span>            <span class="cm">-- will be updated in step 3</span>
+    <span class="kw">FROM</span>
+        sod_conflict_rules               cr
+        <span class="kw">JOIN</span> sod_sensitive_access_results a_access
+             <span class="kw">ON</span>  a_access.run_id    = p_run_id
+             <span class="kw">AND</span> a_access.function_id = cr.function_a_id
+        <span class="kw">JOIN</span> sod_sensitive_access_results b_access
+             <span class="kw">ON</span>  b_access.run_id    = p_run_id
+             <span class="kw">AND</span> b_access.function_id = cr.function_b_id
+             <span class="kw">AND</span> b_access.user_id    = a_access.user_id  <span class="cm">-- SAME user holds both</span>
+    <span class="kw">WHERE</span>  cr.is_active = <span class="str">'Y'</span>;
+
+    <span class="cm">-- ── Step 3: Mark violations that existed in prior run as is_new='N'</span>
+    <span class="kw">UPDATE</span> sod_violations v_new
+    <span class="kw">SET</span>    v_new.is_new = <span class="str">'N'</span>
+    <span class="kw">WHERE</span>  v_new.run_id = p_run_id
+    <span class="kw">AND EXISTS</span> (
+        <span class="kw">SELECT</span> <span class="num">1</span>
+        <span class="kw">FROM</span>   sod_violations v_prev
+        <span class="kw">JOIN</span>   sod_assessment_runs ar <span class="kw">ON</span> v_prev.run_id = ar.run_id
+        <span class="kw">WHERE</span>  ar.use_case = <span class="str">'C'</span> <span class="kw">AND</span> ar.status = <span class="str">'COMPLETE'</span>
+        <span class="kw">AND</span>    v_prev.user_id = v_new.user_id
+        <span class="kw">AND</span>    v_prev.rule_id = v_new.rule_id
+    );
+
+    <span class="cm">-- ── Step 4: Update run summary</span>
+    <span class="kw">UPDATE</span> sod_assessment_runs
+    <span class="kw">SET</span>    status = <span class="str">'COMPLETE'</span>, completed_at = <span class="kw">SYSTIMESTAMP</span>,
+           findings_total = (<span class="kw">SELECT COUNT</span>(*) <span class="kw">FROM</span> sod_violations <span class="kw">WHERE</span> run_id=p_run_id),
+           findings_new   = (<span class="kw">SELECT COUNT</span>(*) <span class="kw">FROM</span> sod_violations <span class="kw">WHERE</span> run_id=p_run_id <span class="kw">AND</span> is_new=<span class="str">'Y'</span>)
+    <span class="kw">WHERE</span>  run_id = p_run_id;
+    <span class="kw">COMMIT</span>;
+<span class="kw">END</span>;
+/</pre>
+  </div>
+
+  <h3 class="c">C.3 — Exception &amp; Mitigation Workflow</h3>
+
+  <div class="cb">
+    <div class="cb-hdr"><span class="cb-lang">SQL — Exception Acceptance + Compensating Controls</span><div class="dots"><span></span><span></span><span></span></div></div>
+    <pre><span class="kw">CREATE TABLE</span> sod_exceptions (
+    exception_id       <span class="kw">NUMBER</span>         <span class="kw">GENERATED BY DEFAULT ON NULL AS IDENTITY PRIMARY KEY</span>,
+    rule_id            <span class="kw">NUMBER</span>         <span class="kw">NOT NULL REFERENCES</span> sod_conflict_rules(rule_id),
+    user_id            <span class="kw">NUMBER</span>         <span class="kw">NOT NULL REFERENCES</span> sod_users(user_id),
+    exception_type     <span class="kw">VARCHAR2</span>(<span class="num">20</span>)   <span class="kw">CHECK</span> (exception_type <span class="kw">IN</span> (<span class="str">'ACCEPTED_RISK'</span>,<span class="str">'MITIGATING_CONTROL'</span>)),
+    justification      <span class="kw">VARCHAR2</span>(<span class="num">4000</span>),
+    compensating_ctrl  <span class="kw">VARCHAR2</span>(<span class="num">4000</span>), <span class="cm">-- description of the mitigating control</span>
+    approved_by        <span class="kw">VARCHAR2</span>(<span class="num">255</span>),
+    approved_at        <span class="kw">TIMESTAMP</span>,
+    expiry_date        <span class="kw">DATE</span>           <span class="kw">NOT NULL</span>,  <span class="cm">-- all exceptions must expire</span>
+    is_active          <span class="kw">VARCHAR2</span>(<span class="num">1</span>)    <span class="kw">DEFAULT</span> <span class="str">'Y'</span>
+);
+
+<span class="cm">-- ── Accept a violation with a mitigating control</span>
+<span class="kw">CREATE OR REPLACE PROCEDURE</span> <span class="fn">prc_accept_violation</span> (
+    p_violation_id    <span class="kw">IN NUMBER</span>,
+    p_exception_type  <span class="kw">IN VARCHAR2</span>,
+    p_justification   <span class="kw">IN VARCHAR2</span>,
+    p_control         <span class="kw">IN VARCHAR2</span>,
+    p_approved_by     <span class="kw">IN VARCHAR2</span>,
+    p_expiry_date     <span class="kw">IN DATE</span>
+) <span class="kw">AS</span>
+    v_exception_id <span class="kw">NUMBER</span>;
+    v_user_id      <span class="kw">NUMBER</span>;
+    v_rule_id      <span class="kw">NUMBER</span>;
+<span class="kw">BEGIN</span>
+    <span class="kw">SELECT</span> user_id, rule_id
+    <span class="kw">INTO</span>   v_user_id, v_rule_id
+    <span class="kw">FROM</span>   sod_violations
+    <span class="kw">WHERE</span>  violation_id = p_violation_id;
+
+    <span class="kw">INSERT INTO</span> sod_exceptions (
+        rule_id, user_id, exception_type, justification,
+        compensating_ctrl, approved_by, approved_at, expiry_date
+    ) <span class="kw">VALUES</span> (
+        v_rule_id, v_user_id, p_exception_type, p_justification,
+        p_control, p_approved_by, <span class="kw">SYSTIMESTAMP</span>, p_expiry_date
+    ) <span class="kw">RETURNING</span> exception_id <span class="kw">INTO</span> v_exception_id;
+
+    <span class="kw">UPDATE</span> sod_violations
+    <span class="kw">SET</span>    status       = <span class="kw">CASE</span> p_exception_type
+                             <span class="kw">WHEN</span> <span class="str">'ACCEPTED_RISK'</span>       <span class="kw">THEN</span> <span class="str">'ACCEPTED'</span>
+                             <span class="kw">WHEN</span> <span class="str">'MITIGATING_CONTROL'</span>  <span class="kw">THEN</span> <span class="str">'MITIGATED'</span>
+                          <span class="kw">END</span>,
+           exception_id = v_exception_id
+    <span class="kw">WHERE</span>  violation_id = p_violation_id;
+    <span class="kw">COMMIT</span>;
+<span class="kw">END</span>;
+/
+
+<span class="cm">-- ── View: violations with exception status (for reporting dashboard)</span>
+<span class="kw">CREATE OR REPLACE VIEW</span> v_violations_with_exceptions <span class="kw">AS</span>
+<span class="kw">SELECT</span>
+    v.violation_id,
+    v.rule_code,
+    u.username,
+    u.email,
+    v.function_a_code,
+    v.function_b_code,
+    v.severity,
+    v.status,
+    v.is_new,
+    e.exception_type,
+    e.approved_by,
+    e.expiry_date,
+    <span class="kw">CASE WHEN</span> e.expiry_date &lt; <span class="kw">TRUNC</span>(<span class="kw">SYSDATE</span>) <span class="kw">THEN</span> <span class="str">'EXPIRED'</span> <span class="kw">ELSE</span> <span class="str">'VALID'</span> <span class="kw">END</span> <span class="kw">AS</span> exception_status,
+    ar.completed_at                    <span class="kw">AS</span> run_date
+<span class="kw">FROM</span>   sod_violations        v
+<span class="kw">JOIN</span>   sod_users             u  <span class="kw">ON</span> u.user_id    = v.user_id
+<span class="kw">JOIN</span>   sod_assessment_runs   ar <span class="kw">ON</span> ar.run_id    = v.run_id
+<span class="kw">LEFT JOIN</span> sod_exceptions     e  <span class="kw">ON</span> e.exception_id = v.exception_id;</pre>
+  </div>
+
+  <h3 class="c">C.4 — Sample Violation Report</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Rule</th><th>Username</th><th>Function A</th><th>Function B</th><th>Severity</th><th>Status</th><th>New?</th><th>Exception</th></tr></thead>
+    <tbody>
+      <tr><td>SOD-001</td><td>jsmith@co.com</td><td>Manage Suppliers</td><td>Create Payments</td><td><span class="badge high">CRITICAL</span></td><td>OPEN</td><td>Yes</td><td>—</td></tr>
+      <tr><td>SOD-001</td><td>kdavis@co.com</td><td>Manage Suppliers</td><td>Create Payments</td><td><span class="badge high">CRITICAL</span></td><td>MITIGATED</td><td>No</td><td>Dual approval on payments required</td></tr>
+      <tr><td>SOD-002</td><td>alee@co.com</td><td>Manage Users</td><td>Approve Invoices</td><td><span class="badge high">HIGH</span></td><td>OPEN</td><td>Yes</td><td>—</td></tr>
+      <tr><td>SOD-003</td><td>mwong@co.com</td><td>Create Payments</td><td>Process Payroll</td><td><span class="badge high">CRITICAL</span></td><td>ACCEPTED</td><td>No</td><td>Accepted risk — expires 2026-12-31</td></tr>
+    </tbody>
+  </table></div>
+</div>
+
+<!-- ═══════ SHARED: REPORTING + EXPORT ═══════ -->
+<div class="pg-divider" style="background:linear-gradient(90deg,var(--navy) 0%,#4A5568 100%);"></div>
+<div class="section" style="padding:60px 80px;">
+  <div class="sh">All Three Use Cases</div>
+  <h2 style="font-size:28px;font-weight:700;color:var(--navy);">Reporting, Export &amp; Dashboard</h2>
+  <div style="width:48px;height:3px;background:linear-gradient(90deg,var(--primary),var(--accent));border-radius:2px;margin:14px 0 24px;"></div>
+
+  <h3 class="base">Unified Assessment Summary View</h3>
+
+  <div class="cb">
+    <div class="cb-hdr"><span class="cb-lang">SQL — Executive Dashboard View</span><div class="dots"><span></span><span></span><span></span></div></div>
+    <pre><span class="kw">CREATE OR REPLACE VIEW</span> v_assessment_dashboard <span class="kw">AS</span>
+<span class="kw">SELECT</span>
+    ar.run_id,
+    ar.use_case,
+    <span class="kw">CASE</span> ar.use_case
+        <span class="kw">WHEN</span> <span class="str">'A'</span> <span class="kw">THEN</span> <span class="str">'Security &amp; Controls'</span>
+        <span class="kw">WHEN</span> <span class="str">'B'</span> <span class="kw">THEN</span> <span class="str">'Sensitive Access'</span>
+        <span class="kw">WHEN</span> <span class="str">'C'</span> <span class="kw">THEN</span> <span class="str">'SoD Violations'</span>
+    <span class="kw">END</span>                                           <span class="kw">AS</span> assessment_name,
+    ar.environment,
+    ar.ruleset_version,
+    ar.trigger_type,
+    ar.triggered_by,
+    ar.started_at,
+    ar.completed_at,
+    <span class="fn">ROUND</span>(<span class="fn">EXTRACT</span>(<span class="kw">SECOND FROM</span> (ar.completed_at - ar.started_at)),<span class="num">1</span>) <span class="kw">AS</span> duration_sec,
+    ar.status,
+    ar.findings_total,
+    ar.findings_pass,
+    ar.findings_fail,
+    ar.findings_new,
+    ar.findings_closed,
+    <span class="kw">ROUND</span>(<span class="num">100</span> * ar.findings_pass / <span class="fn">NULLIF</span>(ar.findings_total,<span class="num">0</span>),<span class="num">1</span>) <span class="kw">AS</span> pass_rate_pct
+<span class="kw">FROM</span>   sod_assessment_runs ar
+<span class="kw">WHERE</span>  ar.status = <span class="str">'COMPLETE'</span>
+<span class="kw">ORDER BY</span> ar.completed_at <span class="kw">DESC</span>;
+
+<span class="cm">-- ── Run-over-run trend: new vs resolved violations per week</span>
+<span class="kw">CREATE OR REPLACE VIEW</span> v_violation_trend <span class="kw">AS</span>
+<span class="kw">SELECT</span>
+    <span class="fn">TRUNC</span>(ar.completed_at, <span class="str">'IW'</span>)   <span class="kw">AS</span> week_start,
+    ar.use_case,
+    <span class="fn">COUNT</span>(*)                        <span class="kw">AS</span> total_violations,
+    <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> v.is_new=<span class="str">'Y'</span> <span class="kw">THEN</span> <span class="num">1</span> <span class="kw">ELSE</span> <span class="num">0</span> <span class="kw">END</span>) <span class="kw">AS</span> new_violations,
+    <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> v.is_new=<span class="str">'N'</span> <span class="kw">THEN</span> <span class="num">1</span> <span class="kw">ELSE</span> <span class="num">0</span> <span class="kw">END</span>) <span class="kw">AS</span> persisting,
+    <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> v.severity=<span class="str">'CRITICAL'</span> <span class="kw">THEN</span> <span class="num">1</span> <span class="kw">ELSE</span> <span class="num">0</span> <span class="kw">END</span>) <span class="kw">AS</span> critical_count
+<span class="kw">FROM</span>   sod_violations v
+<span class="kw">JOIN</span>   sod_assessment_runs ar <span class="kw">ON</span> ar.run_id = v.run_id
+<span class="kw">WHERE</span>  ar.completed_at >= <span class="kw">ADD_MONTHS</span>(<span class="kw">SYSDATE</span>,-<span class="num">3</span>)
+<span class="kw">GROUP BY TRUNC</span>(ar.completed_at,<span class="str">'IW'</span>), ar.use_case
+<span class="kw">ORDER BY</span> week_start <span class="kw">DESC</span>, ar.use_case;</pre>
+  </div>
+
+  <h3 class="base">Machine-Readable Export (JSON via DBMS_CLOUD)</h3>
+
+  <div class="cb">
+    <div class="cb-hdr"><span class="cb-lang">SQL — Export findings to Object Storage as JSON</span><div class="dots"><span></span><span></span><span></span></div></div>
+    <pre><span class="kw">CREATE OR REPLACE PROCEDURE</span> <span class="fn">prc_export_run_results</span> (
+    p_run_id  <span class="kw">IN VARCHAR2</span>,
+    p_use_case <span class="kw">IN VARCHAR2</span>
+) <span class="kw">AS</span>
+    v_export_path <span class="kw">VARCHAR2</span>(<span class="num">500</span>);
+    v_clob        <span class="kw">CLOB</span>;
+<span class="kw">BEGIN</span>
+    v_export_path := <span class="str">'reports/'</span> || p_use_case || <span class="str">'/'</span>
+                  || <span class="fn">TO_CHAR</span>(<span class="kw">SYSDATE</span>,<span class="str">'YYYY/MM/DD'</span>) || <span class="str">'/'</span>
+                  || p_run_id || <span class="str">'_results.json'</span>;
+
+    <span class="cm">-- Build JSON from appropriate view</span>
+    <span class="kw">SELECT</span> <span class="fn">JSON_ARRAYAGG</span>(
+        <span class="fn">JSON_OBJECT</span>(*) <span class="kw">RETURNING</span> <span class="kw">CLOB</span>
+    ) <span class="kw">INTO</span> v_clob
+    <span class="kw">FROM</span> (
+        <span class="kw">SELECT</span> * <span class="kw">FROM</span> v_violations_with_exceptions
+        <span class="kw">WHERE</span> run_date >= <span class="kw">SYSDATE</span> - <span class="num">1</span>   <span class="cm">-- latest run</span>
+    );
+
+    <span class="cm">-- Write to Object Storage via Resource Principal</span>
+    DBMS_CLOUD.<span class="fn">PUT_OBJECT</span>(
+        object_uri  => <span class="str">'https://objectstorage.ap-mumbai-1.oraclecloud.com/n/bmuwto4pxmhp/b/sod-reports/o/'</span>
+                    || <span class="fn">UTL_URL.ESCAPE</span>(v_export_path, <span class="kw">FALSE</span>),
+        contents    => <span class="fn">UTL_RAW.CAST_TO_RAW</span>(v_clob)
+    );
+<span class="kw">END</span>;
+/</pre>
+  </div>
+
+  <h3>16.1 PL/SQL Repository Directory Tree</h3>
+  <p>For modular development and deployment, organize the database scripts in your workspace under the following directory layout:</p>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">Database Folder Structure</span><div class="code-dots"><span></span><span></span><span></span></div></div>
+    <pre>sod-platform/database/
+├── bootstrap.sql             # Admin-level initialization (users, tablespaces, DBMS_CLOUD grants)
+├── DDL/
+│   ├── 01_shared_schema.sql  # Shared foundation tables (sod_users, sod_roles, sod_assessment_runs, etc.)
+│   ├── 02_usecase_a.sql      # Use Case A tables (sod_config_rules, staging, findings)
+│   ├── 03_usecase_b.sql      # Use Case B tables (sod_sensitive_functions, sod_sensitive_access_results)
+│   ├── 04_usecase_c.sql      # Use Case C tables (sod_sod_rules, sod_violations)
+│   └── 05_reporting_views.sql# Reporting and dashboard views (v_assessment_dashboard, v_violation_trend)
+├── DML/
+│   ├── seed_error_codes.sql  # Core ingestion pipeline error lookup registry
+│   ├── seed_usecase_a.sql    # Security baseline rules configuration seeds
+│   ├── seed_usecase_b.sql    # Sensitive functions definition seeds
+│   └── seed_usecase_c.sql    # Conflict policy rules definition seeds
+└── packages/
+    ├── pkg_sod_ingest.sql    # Ingestion pipeline package (Bronze-to-Silver Medallion logic)
+    ├── pkg_sod_assess_a.sql  # Security Controls assessment engine
+    ├── pkg_sod_assess_b.sql  # Sensitive Access analysis engine (hierarchy traversal)
+    └── pkg_sod_assess_c.sql  # SoD violation detection engine</pre>
+  </div>
+
+  <h3>16.2 ADB DDL Deployment &amp; Execution Sequence</h3>
+  <p>Deploy the database schema scripts sequentially using SQLcl or SQL Developer. Foreign key constraints enforce this precise execution order:</p>
+
+  <div class="tw"><table>
+    <thead><tr><th>Execution Order</th><th>Script Path</th><th>Scope &amp; Description</th><th>Dependencies</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td><code class="i">bootstrap.sql</code></td><td>Creates the <code class="i">SOD_ADMIN</code> schema user, grants resource quota, and enables DBMS_CLOUD access. Run as ADMIN.</td><td>None</td></tr>
+      <tr><td>2</td><td><code class="i">DDL/01_shared_schema.sql</code></td><td>Creates the master access tables: users, roles, assignments, run logs, and hierarchy flat tables.</td><td>Step 1 complete</td></tr>
+      <tr><td>3</td><td><code class="i">DDL/02_usecase_a.sql</code></td><td>Creates Use Case A baseline rules, config staging, and findings logs.</td><td>Step 2 complete</td></tr>
+      <tr><td>4</td><td><code class="i">DDL/03_usecase_b.sql</code></td><td>Creates Use Case B sensitive function definitions and findings lists.</td><td>Step 2 complete</td></tr>
+      <tr><td>5</td><td><code class="i">DDL/04_usecase_c.sql</code></td><td>Creates Use Case C conflict rules matrices and violation lists.</td><td>Step 2 complete</td></tr>
+      <tr><td>6</td><td><code class="i">DDL/05_reporting_views.sql</code></td><td>Creates unified dashboard and reporting trend views.</td><td>Steps 3, 4, 5 complete</td></tr>
+      <tr><td>7</td><td><code class="i">DML/seed_*.sql</code></td><td>Populates initial error tables, security baselines, sensitive functions, and conflict rules.</td><td>Steps 2-6 complete</td></tr>
+      <tr><td>8</td><td><code class="i">packages/*.sql</code></td><td>Compiles the PL/SQL database package specifications and bodies.</td><td>Steps 2-6 complete</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>16.3 Developer Verification Queries</h3>
+  <p>To verify the correctness of the traversal engine and SoD violation detection locally, insert mock access data and execute these verification queries:</p>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">SQL — Test Traversal and Violations</span><div class="code-dots"><span></span><span></span><span></span></div></div>
+    <pre>-- 1. Run role hierarchy flattening logic
+EXEC prc_flatten_role_hierarchy;
+
+-- 2. Verify hierarchy depth matches expectations (e.g. depth > 0 for inherited roles)
+SELECT ancestor_id, role_id, depth, path
+FROM   sod_role_hierarchy_flat
+ORDER BY depth DESC;
+
+-- 3. Execute Sensitive Access traversal (Use Case B)
+DECLARE
+  v_run_id VARCHAR2(100) := SYS_GUID();
+BEGIN
+  INSERT INTO sod_assessment_runs(run_id, use_case, environment) VALUES (v_run_id, 'B', 'PROD');
+  pkg_sod_assess_b.prc_run_sensitive_access(v_run_id);
+  COMMIT;
+END;
+/
+
+-- 4. Verify sensitive access findings are logged with their path
+SELECT f.result_id, f.username, sf.function_name, f.access_path, f.risk_level
+FROM   sod_sensitive_access_results f
+JOIN   sod_sensitive_functions sf ON sf.function_id = f.function_id
+ORDER BY f.risk_level DESC;
+
+-- 5. Execute Segregation of Duties detection (Use Case C)
+DECLARE
+  v_run_id VARCHAR2(100) := SYS_GUID();
+BEGIN
+  INSERT INTO sod_assessment_runs(run_id, use_case, environment) VALUES (v_run_id, 'C', 'PROD');
+  pkg_sod_assess_c.prc_run_sod_detection(v_run_id);
+  COMMIT;
+END;
+/
+
+-- 6. Query the dashboard summary view to confirm overall compliance metrics
+SELECT * FROM v_assessment_dashboard;</pre>
+  </div>
+</div>
+
+<div class="doc-footer">
+  <span>SoD Assessment Platform — Use Case Implementation · v1.0</span>
+  <span>Oracle Cloud Infrastructure · Confidential</span>
+</div>
+
+</body>
+</html>

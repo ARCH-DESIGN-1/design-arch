@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Use Case A — Gold Standard Implementation Process | SoD Assessment Platform</title>
+<meta name="description" content="Full step-by-step gold-standard implementation guide for Use Case A: Security & Controls Configuration Assessment on Oracle Cloud Infrastructure (OCI) with ADB and PL/SQL."/>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+  :root {
+    --uca:       #0EA5A0;
+    --uca-lt:    rgba(14, 165, 160, 0.05);
+    --uca-dk:    #0C7A76;
+    --navy:      #070A13;
+    --navy-lt:   #0D1221;
+    --accent:    #F97316; /* Process Accent */
+    --primary:   #F97316;
+    --slate:     #8E9BAE;
+    --border:    rgba(255, 255, 255, 0.06);
+    --bg:        #070A13;
+    --card:      rgba(13, 18, 33, 0.6);
+    --code-bg:   #0A0E1A;
+    --step-a:    #6366F1;
+    --step-b:    #0EA5A0;
+    --step-c:    #E8752A;
+    --step-d:    #10B981;
+    --step-e:    #8B5CF6;
+    --step-f:    #C74634;
+    --step-g:    #F59E0B;
+  }
+
+  *  { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family:'Inter',sans-serif;
+    font-size:14px;
+    line-height:1.7;
+    color:#F3F4F6;
+    background:var(--bg);
+    position: relative;
+  }
+
+  /* Grid Overlay background */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background-image: 
+      linear-gradient(rgba(255, 255, 255, 0.012) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.012) 1px, transparent 1px);
+    background-size: 50px 50px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── COVER ── */
+  .cover {
+    background: linear-gradient(135deg,var(--navy) 0%,var(--navy-lt) 100%);
+    color:#fff; padding:70px 90px; min-height:100vh;
+    display:flex; flex-direction:column; justify-content:space-between;
+    position:relative; overflow:hidden;
+  }
+  .cover::before { content:''; position:absolute; top:-180px; right:-180px; width:600px; height:600px;
+    border-radius:50%; background:radial-gradient(circle,rgba(249,115,22,.15) 0%,transparent 70%); }
+  .cover::after  { content:''; position:absolute; bottom:-120px; left:-120px; width:480px; height:480px;
+    border-radius:50%; background:radial-gradient(circle,rgba(14,165,160,.12) 0%,transparent 70%); }
+
+  .cover-top { display:flex; align-items:center; gap:14px; z-index:1; }
+  .cover-badge { background:var(--primary); color:#fff; padding:6px 16px; border-radius:5px;
+    font-size:11px; font-weight:700; letter-spacing:.1em; }
+
+  .cover-body { z-index:1; margin:auto 0; }
+  .cover-eyebrow { font-size:11px; font-weight:700; letter-spacing:.18em; text-transform:uppercase;
+    color:var(--accent); margin-bottom:18px; }
+  .cover h1 { font-size:50px; font-weight:900; line-height:1.08; letter-spacing:-.8px; }
+  .cover h1 em { color:var(--accent); font-style:normal; }
+  .cover-sub { font-size:20px; font-weight:300; opacity:.75; margin-top:14px; margin-bottom:48px; }
+
+  .cover-steps-preview { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:44px; }
+  .csp { padding:8px 18px; border-radius:8px; font-size:12px; font-weight:600; border:none; color:#fff; }
+
+  .cover-meta { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  .m-item { background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.13);
+    border-radius:10px; padding:16px 20px; }
+  .m-item label { font-size:10px; font-weight:600; letter-spacing:.12em; text-transform:uppercase;
+    opacity:.5; display:block; margin-bottom:4px; }
+  .m-item span { font-size:13px; font-weight:600; }
+
+  .cover-foot { font-size:12px; opacity:.4; z-index:1; border-top:1px solid rgba(255,255,255,.1);
+    padding-top:18px; display:flex; justify-content:space-between; }
+
+  /* ── XREF BAR ── */
+  .xref-bar { background:rgba(13, 18, 33, 0.85); padding:20px 80px; display:flex; align-items:center;
+    gap:16px; flex-wrap:wrap; border-bottom:3px solid var(--accent); }
+  .xref-label { font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
+    color:rgba(255,255,255,.6); white-space:nowrap; }
+  .xref-link { background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.2);
+    border-radius:8px; padding:8px 18px; color:#fff; text-decoration:none; font-size:12px;
+    font-weight:600; display:inline-flex; align-items:center; gap:6px; transition:background .2s; }
+  .xref-link:hover { background:rgba(255,255,255,.2); }
+  .xref-link.active { background:rgba(14, 165, 160, 0.2); border-color:var(--uca); }
+
+  .pg-divider { height:7px; background:linear-gradient(90deg,var(--uca) 0%,var(--navy-lt) 100%); }
+
+  .step-banner {
+    display:flex; align-items:stretch; gap:0;
+    border-left:6px solid var(--uca);
+    background:var(--card);
+    padding:36px 80px;
+    border-bottom:1px solid var(--border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    position:relative; overflow:hidden;
+  }
+  .step-banner::before { content:''; position:absolute; top:0; right:0; width:300px; height:100%;
+    background:linear-gradient(to left,rgba(14,165,160,.04),transparent); pointer-events:none; }
+
+  .step-number-ring {
+    width:72px; height:72px; border-radius:50%; display:flex; align-items:center;
+    justify-content:center; font-size:26px; font-weight:900; color:#fff; flex-shrink:0;
+    margin-right:28px; box-shadow:0 4px 16px rgba(0,0,0,.18);
+  }
+  .step-header-body { flex:1; }
+  .step-tag { font-size:10px; font-weight:700; letter-spacing:.16em; text-transform:uppercase;
+    color:var(--uca); margin-bottom:6px; }
+  .step-banner h2 { font-size:26px; font-weight:800; color:#fff; line-height:1.2; }
+  .step-banner .step-desc { font-size:14px; color:var(--slate); margin-top:8px; line-height:1.65; }
+  .step-banner .step-why {
+    margin-top:14px; padding:12px 16px; border-radius:8px;
+    background:var(--uca-lt); border-left:3px solid var(--uca);
+    font-size:13.5px; color:#a2f6f2;
+  }
+  .step-banner .step-why strong { font-weight:700; }
+
+  .section { padding:44px 80px; border-bottom:1px solid var(--border); background:var(--card); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); position:relative; }
+  .section:nth-child(even) { background:rgba(13, 18, 33, 0.7); }
+  .section h3 { font-size:16px; font-weight:700; color:#fff; margin:28px 0 12px;
+    padding-left:14px; border-left:3px solid var(--uca); }
+  .section h4 { font-size:13px; font-weight:700; color:#fff; margin:20px 0 8px;
+    text-transform:uppercase; letter-spacing:.07em; }
+  p { margin-bottom:14px; color:var(--slate); line-height:1.75; }
+
+  .timeline { margin:28px 0; position:relative; }
+  .timeline::before { content:''; position:absolute; left:28px; top:0; bottom:0; width:2px;
+    background:linear-gradient(to bottom,var(--uca),transparent); }
+  .tl-item { display:flex; gap:20px; margin-bottom:6px; position:relative; padding-bottom:8px; }
+  .tl-dot { width:58px; height:58px; border-radius:50%; display:flex; align-items:center;
+    justify-content:center; font-size:17px; font-weight:800; color:#fff; flex-shrink:0;
+    z-index:1; box-shadow:0 3px 12px rgba(0,0,0,.15); }
+  .tl-body { flex:1; background:var(--card); border:1px solid var(--border); border-radius:12px;
+    padding:18px 22px; box-shadow:0 4px 12px rgba(0,0,0,.1); margin-bottom:12px; transition: all 0.3s; }
+  .tl-body:hover { border-color: var(--uca); }
+  .tl-body .tl-title { font-size:15px; font-weight:700; color:#fff; margin-bottom:6px; }
+  .tl-body .tl-sub { font-size:12px; font-weight:600; letter-spacing:.09em; text-transform:uppercase;
+    margin-bottom:8px; }
+  .tl-body p { font-size:13px; margin-bottom:8px; color:var(--slate); }
+  .tl-body p:last-child { margin-bottom:0; }
+  .tl-body .artefact { display:inline-block; background:rgba(255,255,255,0.05); color:#fff; font-family:'JetBrains Mono',monospace;
+    font-size:11.5px; padding:2px 8px; border-radius:5px; margin:2px 2px 2px 0; border: 1px solid rgba(255,255,255,0.08); }
+
+  .cb { background:var(--code-bg); border-radius:12px; overflow:hidden; margin:20px 0;
+    box-shadow:0 6px 24px rgba(0,0,0,.18); }
+  .cb-hdr { background:rgba(255,255,255,.05); padding:10px 18px; display:flex;
+    justify-content:space-between; align-items:center; border-bottom:1px solid rgba(255,255,255,.06); }
+  .cb-lang { font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:600; color:var(--accent);
+    letter-spacing:.09em; text-transform:uppercase; }
+  .cb-tag { font-family:'JetBrains Mono',monospace; font-size:10px; color:rgba(255,255,255,.35);
+    letter-spacing:.06em; }
+  .dots { display:flex; gap:6px; }
+  .dots span { width:10px; height:10px; border-radius:50%; }
+  .dots span:nth-child(1) { background:#FF5F57; }
+  .dots span:nth-child(2) { background:#FEBC2E; }
+  .dots span:nth-child(3) { background:#28C840; }
+  pre { margin:0; padding:22px 24px; overflow-x:auto; font-family:'JetBrains Mono',monospace;
+    font-size:12.5px; line-height:1.65; color:#E2E8F0; white-space:pre; }
+  .kw { color:#7DD3FC; } .str { color:#86EFAC; } .cm { color:#6B7280; font-style:italic; }
+  .fn { color:#FDE68A; }
+
+  .tw { overflow-x:auto; margin:18px 0; border-radius:10px; border:1px solid var(--border); box-shadow:0 4px 12px rgba(0,0,0,.15); }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; background:rgba(13, 18, 33, 0.4); }
+  thead { background:rgba(255, 255, 255, 0.02); color:#fff; }
+  thead th { padding:14px 18px; text-align:left; font-size:11.5px; font-weight:700; letter-spacing:.08em;
+    text-transform:uppercase; color:var(--uca); border-bottom:1px solid var(--border); }
+  tbody tr { border-bottom:1px solid var(--border); transition: background 0.2s ease; }
+  tbody tr:hover { background:rgba(255,255,255,0.03); }
+  tbody td { padding:11px 18px; vertical-align:top; color:var(--slate); }
+  tbody td:first-child { font-weight:600; color:#fff; }
+  code.i { background:rgba(255, 255, 255, 0.04); color:var(--uca); padding:2px 7px; border-radius:4px;
+    font-family:'JetBrains Mono',monospace; font-size:12px; border: 1px solid rgba(255, 255, 255, 0.06); }
+ 
+  .callout { border-radius:10px; padding:18px 22px; border-left:4px solid; margin:16px 0; }
+  .callout.info  { background:rgba(59, 130, 246, 0.05); border-color:#3B82F6; }
+  .callout.teal  { background:rgba(14, 165, 160, 0.05); border-color:#0EA5A0; }
+  .callout.warn  { background:rgba(245, 158, 11, 0.05); border-color:#F59E0B; }
+  .callout.crit  { background:rgba(220, 38, 38, 0.05); border-color:#EF4444; }
+  .callout.green { background:rgba(16, 185, 129, 0.05); border-color:#10B981; }
+  .callout-title { font-weight:700; font-size:13px; margin-bottom:5px; }
+  .callout.info  .callout-title { color:#60A5FA; }
+  .callout.teal  .callout-title { color:#2DD4BF; }
+  .callout.warn  .callout-title { color:#FBBF24; }
+  .callout.crit  .callout-title { color:#FCA5A5; }
+  .callout.green .callout-title { color:#34D399; }
+  .callout p { font-size:13.5px; color:var(--slate); margin:0; }
+
+  .outcome { border-radius:14px; padding:28px 32px; margin:24px 0; color:#fff;
+    background:linear-gradient(135deg,var(--uca-dk) 0%,var(--uca) 100%); position:relative; overflow:hidden; }
+  .outcome::after { content:''; position:absolute; top:-50px; right:-50px; width:200px; height:200px;
+    border-radius:50%; background:rgba(255,255,255,.06); }
+  .outcome-label { font-size:10px; font-weight:700; letter-spacing:.15em; text-transform:uppercase;
+    opacity:.7; margin-bottom:8px; }
+  .outcome h4 { font-size:18px; font-weight:700; margin-bottom:12px; }
+  .outcome ul { list-style:none; }
+  .outcome ul li { font-size:13px; opacity:.9; padding:5px 0; display:flex; gap:10px; align-items:flex-start; }
+  .outcome ul li::before { content:'→'; opacity:.7; flex-shrink:0; margin-top:1px; }
+
+  .badge { display:inline-block; padding:3px 10px; border-radius:999px; font-size:11px; font-weight:600; }
+  .badge.pass   { background:rgba(16, 185, 129, 0.1); color:#34D399; border:1px solid rgba(16, 185, 129, 0.2); }
+  .badge.fail   { background:rgba(220, 38, 38, 0.1); color:#FCA5A5; border:1px solid rgba(220, 38, 38, 0.2); }
+  .badge.high   { background:rgba(220, 38, 38, 0.1); color:#FCA5A5; border:1px solid rgba(220, 38, 38, 0.2); }
+  .badge.crit   { background:rgba(220, 38, 38, 0.1); color:#FCA5A5; border:1px solid rgba(220, 38, 38, 0.2); }
+  .badge.med    { background:rgba(245, 158, 11, 0.1); color:#FBBF24; border:1px solid rgba(245, 158, 11, 0.2); }
+  .badge.low    { background:rgba(255, 255, 255, 0.05); color:var(--slate); border:1px solid rgba(255, 255, 255, 0.1); }
+  .badge.info   { background:rgba(59, 130, 246, 0.1); color:#60A5FA; border:1px solid rgba(59, 130, 246, 0.2); }
+  .badge.warn   { background:rgba(245, 158, 11, 0.1); color:#FBBF24; border:1px solid rgba(245, 158, 11, 0.2); }
+
+  .check-list { list-style:none; }
+  .check-list li { display:flex; gap:10px; font-size:13.5px; color:var(--slate); padding:5px 0; }
+  .check-list li::before { content:'✓'; color:var(--uca); font-weight:700; flex-shrink:0; }
+
+  .decision-grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin:20px 0; }
+  .decision-card { border-radius:12px; padding:22px; border:2px solid; background:rgba(13, 18, 33, 0.4); }
+  .decision-card.yes { border-color:var(--uca); background:rgba(14,165,160,0.05); }
+  .decision-card.no  { border-color:var(--border);  background:rgba(255,255,255,0.02); }
+  .decision-card h4 { margin:0 0 12px; font-size:13px; }
+  .decision-card.yes h4 { color:var(--uca); }
+  .decision-card.no  h4 { color:var(--slate); }
+
+  /* ── PFLOW ── */
+  .pflow { background:var(--code-bg); border-radius:12px; padding:26px 28px; margin:18px 0;
+    font-family:'JetBrains Mono',monospace; font-size:12px; color:#CBD5E0; line-height:1.75;
+    white-space:pre; overflow-x:auto; box-shadow:0 4px 20px rgba(0,0,0,.14); }
+
+  /* ── STEP PILLS NAV ── */
+  .step-nav { background:var(--navy); padding:18px 80px; display:flex; gap:10px; flex-wrap:wrap;
+    border-bottom:1px solid rgba(255,255,255,.08); position:sticky; top:0; z-index:100; }
+  .step-nav a { color:rgba(255,255,255,.6); text-decoration:none; font-size:12px; font-weight:600;
+    padding:6px 14px; border-radius:6px; transition:all .2s; border:1px solid rgba(255,255,255,.1); }
+  .step-nav a:hover { background:rgba(255,255,255,.12); color:#fff; }
+  .step-nav a.active { background:var(--uca); border-color:var(--uca); color:#fff; }
+
+  /* ── VERDICT ── */
+  .verdict { background:linear-gradient(135deg,var(--navy) 0%,var(--navy-lt) 100%);
+    color:#fff; padding:50px 80px; text-align:center; }
+  .verdict h2 { font-size:28px; font-weight:800; margin-bottom:16px; }
+  .verdict p { opacity:.75; max-width:680px; margin:0 auto 24px; font-size:15px; line-height:1.75; }
+  .verdict-chips { display:flex; justify-content:center; gap:14px; flex-wrap:wrap; }
+  .vchip { background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.2);
+    border-radius:999px; padding:8px 22px; font-size:13px; font-weight:600; }
+  .vchip.hl { background:var(--uca); border-color:var(--uca); }
+
+  /* ── INTRO SECTION ── */
+  .intro-section { padding:60px 80px; background:var(--card); border-bottom:1px solid var(--border); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); position:relative; }
+  .section-eye { font-size:11px; font-weight:700; letter-spacing:.15em; text-transform:uppercase;
+    color:var(--primary); margin-bottom:8px; }
+  .intro-section h2 { font-size:30px; font-weight:800; color:#fff; margin-bottom:8px; }
+  .intro-divider { width:56px; height:3px; background:linear-gradient(90deg,var(--uca),transparent);
+    border-radius:2px; margin:14px 0 24px; }
+
+  /* ── FOOTER ── */
+  .doc-footer { background:var(--navy); color:rgba(255,255,255,.5); padding:26px 80px;
+    display:flex; justify-content:space-between; font-size:12px; }
+
+  @media print {
+    .step-nav { display:none; }
+    .cover { min-height:auto; page-break-after:always; padding:50px 60px; }
+    .section, .intro-section { padding:32px 50px; }
+    .step-banner { padding:28px 50px; }
+    pre { font-size:11px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════ COVER ═══════ -->
+<div class="cover">
+  <div class="cover-top">
+    <div class="cover-badge">ORACLE CLOUD · OCI</div>
+    <span style="opacity:.55;font-size:12px;font-weight:500;">Gold Standard Implementation · v1.0</span>
+  </div>
+  <div class="cover-body">
+    <div class="cover-eyebrow">SoD Assessment Platform · Use Case A — Full Implementation Process</div>
+    <h1>Security &amp; Controls<br/><em>Step-by-Step Implementation</em></h1>
+    <div class="cover-sub">Every phase documented — from OCI provisioning to live assessment output</div>
+
+    <div class="cover-steps-preview">
+      <div class="csp" style="background:#6366F1;">Phase 1 — OCI Infrastructure</div>
+      <div class="csp" style="background:#0EA5A0;">Phase 2 — ADB Schema Bootstrap</div>
+      <div class="csp" style="background:#E8752A;">Phase 3 — Ruleset Seeding</div>
+      <div class="csp" style="background:#10B981;">Phase 4 — Connector Integration</div>
+      <div class="csp" style="background:#8B5CF6;">Phase 5 — PL/SQL Engine</div>
+      <div class="csp" style="background:#C74634;">Phase 6 — Scheduling &amp; Trigger</div>
+      <div class="csp" style="background:#F59E0B;">Phase 7 — Reporting &amp; Validation</div>
+    </div>
+
+    <div class="cover-meta">
+      <div class="m-item"><label>Use Case</label><span>A — Security &amp; Controls</span></div>
+      <div class="m-item"><label>Platform</label><span>Oracle Cloud Infrastructure</span></div>
+      <div class="m-item"><label>Database</label><span>Autonomous Database (ADB)</span></div>
+      <div class="m-item"><label>Engine</label><span>PL/SQL + OCI Functions (Python)</span></div>
+      <div class="m-item"><label>Assessment Type</label><span>Configuration Baseline Comparison</span></div>
+      <div class="m-item"><label>Status</label><span>✅ Production Ready</span></div>
+    </div>
+  </div>
+  <div class="cover-foot">
+    <span>Confidential — Client Delivery</span>
+    <span>SoD Assessment Platform Architecture Series · Part 3 of 3</span>
+  </div>
+</div>
+
+<!-- ═══════ CROSS-REFERENCE BAR ═══════ -->
+<div class="xref-bar">
+  <span class="xref-label">Related Documents</span>
+  <a class="xref-link" href="SOD_Ingestion_Architecture_Design_Document.html">📄 Ingestion Architecture</a>
+  <a class="xref-link" href="SOD_Connector_Layer_Design.html">🔌 Connector Layer Design</a>
+  <a class="xref-link" href="SOD_UseCases_Implementation.html">⚙️ Use Cases Reference</a>
+  <a class="xref-link active" href="#">🏆 Use Case A Process</a>
+</div>
+
+<!-- ═══════ STICKY STEP NAV ═══════ -->
+<div class="step-nav">
+  <span style="color:rgba(255,255,255,.4);font-size:11px;font-weight:600;margin-right:6px;align-self:center;">JUMP TO →</span>
+  <a href="#phase1">Phase 1 · OCI Infra</a>
+  <a href="#phase2">Phase 2 · ADB Schema</a>
+  <a href="#phase3">Phase 3 · Ruleset</a>
+  <a href="#phase4">Phase 4 · Connector</a>
+  <a href="#phase5">Phase 5 · PL/SQL Engine</a>
+  <a href="#phase6">Phase 6 · Scheduling</a>
+  <a href="#phase7">Phase 7 · Reporting</a>
+</div>
+
+<!-- ═══════ INTRO ═══════ -->
+<div class="intro-section">
+  <div class="section-eye">Document Purpose</div>
+  <h2>What This Document Covers</h2>
+  <div class="intro-divider"></div>
+  <p>This document is the <strong>gold-standard implementation process guide</strong> for <strong>Use Case A — Security &amp; Controls Configuration Assessment</strong>. Where the <a href="SOD_UseCases_Implementation.html" style="color:var(--uca-dk);font-weight:600;">Use Cases Reference document</a> defines <em>what</em> to build, this document defines <em>exactly how</em> to build it — step by step, with every command, every SQL statement, every design decision, and the reason behind it.</p>
+  <p>Use Case A evaluates Oracle Fusion Cloud security-relevant configuration settings against an approved baseline. For each configuration item (password policy, MFA, audit logging, session timeouts, etc.) the engine fetches the current observed value, compares it against the expected value with an operator (EQ, GTE, LTE, CONTAINS, REGEX), and produces a pass/fail finding with evidence JSON stored alongside. The result is a fully auditable, run-over-run comparable configuration audit with actionable remediation guidance.</p>
+
+  <div class="outcome">
+    <div class="outcome-label">What You Produce at the End</div>
+    <h4>A Live, Scheduled Configuration Audit — Running on OCI</h4>
+    <ul>
+      <li>Pass/Fail per configuration rule with observed vs expected value recorded</li>
+      <li>Evidence JSON (raw API response) stored for every assessed control item</li>
+      <li>Run-over-run delta: new failures highlighted, resolved items tracked</li>
+      <li>Severity-ranked findings (CRITICAL / HIGH / MEDIUM / LOW) with remediation text</li>
+      <li>Automated daily run at 02:00 UTC via DBMS_SCHEDULER + OCI Queue</li>
+      <li>On-demand manual trigger via REST API (OCI API Gateway)</li>
+      <li>Machine-readable JSON export to OCI Object Storage + SQL views for APEX/BI dashboards</li>
+    </ul>
+  </div>
+
+  <div class="pflow">PROCESS OVERVIEW — USE CASE A: SECURITY &amp; CONTROLS
+
+Phase 1      Phase 2       Phase 3       Phase 4        Phase 5       Phase 6        Phase 7
+─────────    ──────────    ──────────    ──────────     ──────────    ──────────     ──────────
+OCI Infra  → ADB Schema  → Ruleset     → Connector    → PL/SQL      → Schedule     → Report
+Provision    Bootstrap     Seeding       Integration    Engine         &amp; Trigger     &amp; Validate
+
+  ↓              ↓             ↓              ↓              ↓             ↓              ↓
+ADB-S        Tables        sod_config_    Connector     pkg_sod_      DBMS_         v_assessment_
+OCI Vault    Views         rules seeded   reads Fusion  assess_a      SCHEDULER     dashboard
+OCI Queue    Indexes       (PWD/MFA/      API → staging Engine live   + REST API    findings export
+OCI Fn       Run Reg       LOCK/AUDIT)    loaded into   evaluates     OCI Queue     Object Storage
+IAM Policies              Operators      sod_config_   each rule     auto-retry    JSON/CSV/APEX
+                           can add rules  staging       writes to     DLQ alarm     run-over-run
+                           via INSERT                   sod_config_   fires on      delta report
+                                                        findings      failure</div>
+
+  <div class="callout info">
+    <div class="callout-title">Prerequisite — Read the Connector Layer Document First</div>
+    <p>Phase 4 of this guide depends on the Pluggable Connector Layer being in place. If you have not yet implemented it, read the <a href="SOD_Connector_Layer_Design.html" style="color:var(--uca-dk);font-weight:600;">Connector Layer document</a> first (Approach 1 — Scheduled). This implementation guide picks up from a running connector layer.</p>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     PHASE 1 — OCI INFRASTRUCTURE PROVISIONING
+═══════════════════════════════════════════════════════════ -->
+<div class="pg-divider" id="phase1"></div>
+<div class="step-banner" style="border-color:#6366F1;">
+  <div class="step-number-ring" style="background:linear-gradient(135deg,#6366F1,#4F46E5);">1</div>
+  <div class="step-header-body">
+    <div class="step-tag" style="color:#6366F1;">Phase 1 of 7</div>
+    <h2>OCI Infrastructure Provisioning</h2>
+    <div class="step-desc">Stand up every OCI service required for Use Case A before writing a single line of application code. This phase follows an infrastructure-first, security-first approach — no application code is deployed until the platform is correctly locked down.</div>
+    <div class="step-why"><strong>Why this first?</strong> Provisioning order matters on OCI. IAM policies must exist before any resource can authenticate via Resource Principal. The Vault must exist before secrets can be stored. ADB must be provisioned before schemas can be created. OCI Queue must exist before connectors can enqueue messages. Doing this out of order causes authentication failures that are hard to diagnose.</div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>Step 1.1 — Workspace Directory Mapping &amp; Developer Setup</h3>
+  <p>Before deploying to OCI, configure your local project directory structure and set up the developer tools in your workspace:</p>
+
+  <div class="cb">
+    <div class="cb-hdr"><span class="cb-lang">Workspace Layout</span><div class="dots"><span></span><span></span><span></span></div></div>
+    <pre>sod-platform/
+├── terraform/                # OCI Terraform configuration files
+│   ├── main.tf
+│   └── iam_policies.tf
+├── database/                 # SQL schemas &amp; PL/SQL package code
+│   ├── DDL/
+│   │   └── bootstrap.sql     # Run as ADMIN to create sod_admin user
+│   ├── DML/
+│   │   └── seed_data.sql     # Seed initial configuration rules
+│   └── packages/
+│       └── pkg_sod_assess_a.sql
+└── functions/                # OCI Functions code
+    └── sod-connector-processor/
+        ├── func.py
+        ├── func.yaml
+        └── connectors/
+            └── fusion_security_config.py # Use Case A configuration extractor</pre>
+  </div>
+
+  <div class="cb">
+    <div class="cb-hdr"><span class="cb-lang">Bash — Developer environment setup</span><div class="dots"><span></span><span></span><span></span></div></div>
+    <pre># 1. Create and source python environment
+python3 -m venv .venv
+source .venv/bin/activate
+
+# 2. Configure target connection variables
+export COMPARTMENT_OCID="ocid1.compartment.oc1..&lt;your-ocid&gt;"
+export ADB_OCID="ocid1.autonomousdatabase.oc1..&lt;your-ocid&gt;"
+export VAULT_OCID="ocid1.vault.oc1..&lt;your-ocid&gt;"</pre>
+  </div>
+
+  <h3>Step 1.2 — Provision Foundational OCI Resources</h3>
+  <p>Rather than duplicating base infrastructure CLI configuration, Use Case A relies on the central OCI Ingestion Infrastructure. Verify the following resources are provisioned by referencing the <a href="SOD_Ingestion_Architecture_Design_Document.html" style="color:var(--uca-dk);font-weight:600;">Ingestion Architecture Document</a>:</p>
+
+  <div class="tw"><table>
+    <thead><tr><th>OCI Resource</th><th>Minimum Requirement</th><th>Purpose in Use Case A</th><th>Verification Reference</th></tr></thead>
+    <tbody>
+      <tr><td>Compartment</td><td><code class="i">sod-assessment-prod</code></td><td>Access containment boundary for all secrets, databases, queues, and policies</td><td>Section 12.1</td></tr>
+      <tr><td>Autonomous DB</td><td>ECPU/Serverless (1 ECPU, 50 GB)</td><td>Runs the Use Case A PL/SQL analytical assessment engine and tracks findings</td><td>Section 12.2</td></tr>
+      <tr><td>OCI Vault &amp; Key</td><td>AES-256 Master Encryption Key</td><td>Secures database credentials and Fusion Cloud HCM REST API credentials</td><td>Section 12.3</td></tr>
+      <tr><td>OCI Queue</td><td>sod-connector-queue (visibility: 600s)</td><td>Acts as the message broker that triggers the connector module to execute</td><td>Section 12.4</td></tr>
+      <tr><td>IAM Policies</td><td>Dynamic Group: <code class="i">sod-functions-dg</code></td><td>Grants the connector function access to the DB credentials in the Vault</td><td>Section 12.5</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="callout green">
+    <div class="callout-title">Phase 1 Verification Complete — Infrastructure Ready</div>
+    <ul class="check-list">
+      <li>All core OCI infrastructure resources successfully verified against the central topology.</li>
+      <li>Local environment parameters set for `COMPARTMENT_OCID` and `ADB_OCID` successfully.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     PHASE 2 — ADB SCHEMA BOOTSTRAP
+═══════════════════════════════════════════════════════════ -->
+<div class="pg-divider" id="phase2" style="background:linear-gradient(90deg,#0EA5A0 0%,var(--navy-lt) 100%);"></div>
+<div class="step-banner" style="border-color:var(--uca);">
+  <div class="step-number-ring" style="background:linear-gradient(135deg,var(--uca),var(--uca-dk));">2</div>
+  <div class="step-header-body">
+    <div class="step-tag" style="color:var(--uca);">Phase 2 of 7</div>
+    <h2>ADB Schema Bootstrap — Full DDL</h2>
+    <div class="step-desc">Create every table, index, and view required for Use Case A. The schema is applied once during initial setup. All tables are in the <code class="i">SOD_ADMIN</code> schema. Execute in the order specified — foreign key dependencies enforce the order.</div>
+    <div class="step-why"><strong>Why a dedicated schema?</strong> Isolating all SoD tables in <code class="i">SOD_ADMIN</code> allows clean privilege grants: application schemas can be granted SELECT only on specific views, not the raw tables. This protects evidence JSON and exception records from unauthorized access.</div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>Step 2.1 — Create SOD_ADMIN Schema User</h3>
+
+  <div class="cb">
+    <div class="cb-hdr"><span class="cb-lang">SQL — Schema User Creation (run as ADMIN)</span><div class="dots"><span></span><span></span><span></span></div></div>
+    <pre><span class="cm">-- Connect as ADMIN (ADB built-in admin)</span>
+<span class="cm">-- Create the dedicated schema for all SoD objects</span>
+<span class="kw">CREATE USER</span> sod_admin <span class="kw">IDENTIFIED BY</span> <span class="str">"&lt;strong-password&gt;"</span>
+  DEFAULT TABLESPACE DATA
+  TEMPORARY TABLESPACE TEMP
+  QUOTA UNLIMITED ON DATA;
+
+<span class="cm">-- Grant required system privileges</span>
+<span class="kw">GRANT</span> CREATE SESSION, CREATE TABLE, CREATE VIEW, CREATE SEQUENCE,
+      CREATE PROCEDURE, CREATE INDEX, CREATE TRIGGER,
+      DBMS_CLOUD_EXECUTE, SELECT_CATALOG_ROLE
+<span class="kw">TO</span> sod_admin;
+
+<span class="cm">-- Grant DBMS_CLOUD for OCI Object Storage access from PL/SQL</span>
+<span class="kw">BEGIN</span>
+  DBMS_CLOUD_ADMIN.<span class="fn">GRANT_DBMS_CLOUD</span>(username => <span class="str">'SOD_ADMIN'</span>);
+<span class="kw">END</span>;
+/</pre>
+  </div>
+
+
+
+    <h3>Step 2.2 — Deploy Database Schema Scripts</h3>
+  <p>The foundational tables, staging structures, and reporting views are defined in the SQL scripts within the workspace repository. Refer to the <a href="SOD_UseCases_Implementation.html" style="color:var(--uca-dk);font-weight:600;">Use Cases Reference Document</a> for exact schema DDL definitions. Connect as <code class="i">sod_admin</code> to execute the deployment scripts via SQLcl or SQL Developer:</p>
+
+  <div class="cb">
+    <div class="cb-hdr"><span class="cb-lang">Bash — DDL Script Deployment Command</span><div class="dots"><span></span><span></span><span></span></div></div>
+    <pre># Connect as sod_admin schema user to deploy tables and views
+sqlcl sod_admin/"&lt;password&gt;"@sodassessdb_high @database/DDL/01_shared_schema.sql
+sqlcl sod_admin/"&lt;password&gt;"@sodassessdb_high @database/DDL/02_usecase_a.sql
+sqlcl sod_admin/"&lt;password&gt;"@sodassessdb_high @database/DDL/05_reporting_views.sql</pre>
+  </div>
+
+  <div class="tw"><table>
+    <thead><tr><th>Deployed Schema Object</th><th>Object Type</th><th>Description &amp; Purpose</th></tr></thead>
+    <tbody>
+      <tr><td>sod_users / sod_roles / sod_user_roles</td><td>Table (Shared)</td><td>Saves normalized identities loaded by the pluggable connector layer</td></tr>
+      <tr><td>sod_assessment_runs</td><td>Table (Shared)</td><td>Tracks run registries, status (COMPLETE/ERROR), and execution metadata</td></tr>
+      <tr><td>sod_config_rules</td><td>Table (Use Case A)</td><td>Holds the target controls library (MFA, password constraints, session limits)</td></tr>
+      <tr><td>sod_config_staging</td><td>Table (Use Case A)</td><td>Staging table where the connector writes the raw JSON payloads</td></tr>
+      <tr><td>sod_config_findings</td><td>Table (Use Case A)</td><td>Logs the comparative results (PASS/FAIL) and the CLOB forensics evidence</td></tr>
+      <tr><td>v_uca_latest_findings / v_uca_run_trend</td><td>View (Use Case A)</td><td>Safe public interface for APEX dashboards and downstream BI integration</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="callout green">
+    <div class="callout-title">Phase 2 Verification Complete — Schema Live</div>
+    <ul class="check-list">
+      <li>Schema user <code class="i">sod_admin</code> provisioned and granted system privileges.</li>
+      <li>All tables, indexes, and views successfully deployed and active in the database.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     PHASE 3 — RULESET SEEDING
+═══════════════════════════════════════════════════════════ -->
+<div class="pg-divider" id="phase3" style="background:linear-gradient(90deg,#E8752A 0%,var(--navy-lt) 100%);"></div>
+<div class="step-banner" style="border-color:#E8752A;">
+  <div class="step-number-ring" style="background:linear-gradient(135deg,#E8752A,#C74634);">3</div>
+  <div class="step-header-body">
+    <div class="step-tag" style="color:#E8752A;">Phase 3 of 7</div>
+    <h2>Configuration Baseline Ruleset Seeding</h2>
+    <div class="step-desc">Populate <code class="i">sod_config_rules</code> with the initial set of Oracle Fusion Cloud security controls. Rules are data — operators (analysts, security managers) can add, modify, or retire rules with a simple INSERT/UPDATE, no code change required.</div>
+    <div class="step-why"><strong>Design principle:</strong> The ruleset is deliberately stored as data, not hard-coded logic. This means: (1) a new control can go live in minutes with a single INSERT, (2) versioning is handled via <code class="i">ruleset_version</code>, (3) rules can be time-bounded with <code class="i">effective_from</code>/<code class="i">effective_to</code>, and (4) an audit trail of who changed rules is available via ADB's built-in audit feature.</div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>Step 3.1 — Understanding Rule Anatomy</h3>
+  <p>Before seeding, understand exactly what each column means. Every rule is a self-contained assessment specification:</p>
+
+  <div class="tw"><table>
+    <thead><tr><th>Column</th><th>Purpose</th><th>Example</th></tr></thead>
+    <tbody>
+      <tr><td>rule_code</td><td>Short unique identifier for cross-referencing in reports</td><td><code class="i">PWD-001</code></td></tr>
+      <tr><td>category</td><td>Groups rules for dashboard filtering</td><td><code class="i">PASSWORD_POLICY</code></td></tr>
+      <tr><td>control_name</td><td>Human-readable label shown in audit reports</td><td>Minimum password length</td></tr>
+      <tr><td>source_path</td><td>Exact Fusion REST API endpoint or config key path — matched to staging table</td><td><code class="i">/hcmRestApi/resources/.../passwordPolicy/minLength</code></td></tr>
+      <tr><td>expected_value</td><td>The compliant value (scalar, string, or regex)</td><td><code class="i">12</code></td></tr>
+      <tr><td>expected_operator</td><td>How to compare observed vs expected</td><td><code class="i">GTE</code> (observed ≥ 12)</td></tr>
+      <tr><td>severity</td><td>CRITICAL/HIGH/MEDIUM/LOW — drives report prioritization</td><td><code class="i">HIGH</code></td></tr>
+      <tr><td>remediation</td><td>Exact steps for the operations team to fix the deviation</td><td>Set min password length to 12+ in Security Console</td></tr>
+    </tbody>
+  </table></div>
+
+    <h3>Step 3.2 — Seed the Initial Oracle Fusion Ruleset (v1.0)</h3>
+  <p>The production ruleset for Use Case A password policy, session timeout, audit, and MFA controls is defined in the Use Cases Reference Document. Run the seeding DML script using SQLcl:</p>
+
+  <div class="cb">
+    <div class="cb-hdr"><span class="cb-lang">Bash — Seed Ruleset DML Command</span><div class="dots"><span></span><span></span><span></span></div></div>
+    <pre># Seed initial configuration assessment ruleset (v1.0)
+sqlcl sod_admin/"&lt;password&gt;"@sodassessdb_high @database/DML/seed_usecase_a.sql</pre>
+  </div>
+
+  <div class="tw"><table>
+    <thead><tr><th>Rule Code</th><th>Category</th><th>Control Name</th><th>Expected Value</th><th>Severity</th></tr></thead>
+    <tbody>
+      <tr><td>PWD-001</td><td>PASSWORD_POLICY</td><td>Minimum Password Length</td><td>GTE 12</td><td>HIGH</td></tr>
+      <tr><td>PWD-002</td><td>PASSWORD_POLICY</td><td>Password Complexity — Uppercase Required</td><td>EQ true</td><td>MEDIUM</td></tr>
+      <tr><td>PWD-003</td><td>PASSWORD_POLICY</td><td>Password Expiry (Days)</td><td>LTE 90</td><td>HIGH</td></tr>
+      <tr><td>MFA-001</td><td>MFA</td><td>MFA Required for Admin Roles</td><td>EQ true</td><td>CRITICAL</td></tr>
+      <tr><td>MFA-002</td><td>MFA</td><td>MFA Enrollment Rate (%)</td><td>GTE 95</td><td>HIGH</td></tr>
+      <tr><td>LOCK-001</td><td>PASSWORD_POLICY</td><td>Account Lockout Max Attempts</td><td>LTE 5</td><td>HIGH</td></tr>
+      <tr><td>SESS-001</td><td>SESSION</td><td>Idle Session Timeout (Min)</td><td>LTE 30</td><td>MEDIUM</td></tr>
+      <tr><td>AUDIT-001</td><td>AUDIT</td><td>Audit Trail Enabled</td><td>EQ true</td><td>CRITICAL</td></tr>
+      <tr><td>AUDIT-002</td><td>AUDIT</td><td>Audit Log Retention (Days)</td><td>GTE 365</td><td>HIGH</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="callout green">
+    <div class="callout-title">Phase 3 Complete — Ruleset Seeded</div>
+    <ul class="check-list">
+      <li>All 9 baseline security rules successfully seeded in <code class="i">sod_config_rules</code>.</li>
+      <li>Seeded control parameters verified against target security posture.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     PHASE 4 — CONNECTOR INTEGRATION
+═══════════════════════════════════════════════════════════ -->
+<div class="pg-divider" id="phase4" style="background:linear-gradient(90deg,#10B981 0%,var(--navy-lt) 100%);"></div>
+<div class="step-banner" style="border-color:#10B981;">
+  <div class="step-number-ring" style="background:linear-gradient(135deg,#10B981,#059669);">4</div>
+  <div class="step-header-body">
+    <div class="step-tag" style="color:#10B981;">Phase 4 of 7</div>
+    <h2>Connector Integration — Staging the Config Data</h2>
+    <div class="step-desc">The OCI Function connector fetches each configuration setting from the Fusion REST API and writes the value plus the raw API response into <code class="i">sod_config_staging</code>. The PL/SQL assessment engine then reads from staging — HTTP extraction and assessment evaluation are completely decoupled.</div>
+    <div class="step-why"><strong>Why decouple extraction from assessment?</strong> If Oracle Fusion has an API outage, the most recent staging data still exists and the assessment can optionally run against it. Extraction is retried (via OCI Queue) independently of whether the assessment engine ran. Debugging is also easier — you can inspect staging data directly to diagnose whether a config value was fetched incorrectly or evaluated incorrectly.</div>
+  </div>
+</div>
+
+<div class="section">
+    <h3>Step 4.1 — Pluggable Connector Deployment</h3>
+  <p>The connector logic for Use Case A is implemented as a pluggable connector subclass `FusionSecurityConfigConnector` inside the connector processor function. Refer to the <a href="SOD_Connector_Layer_Design.html" style="color:var(--uca-dk);font-weight:600;">Connector Layer Design Document</a> for detailed python class structures and step-by-step developer guidelines on writing new connectors.</p>
+
+  <p>The connector dynamically discovers config paths to fetch from the <code class="i">sod_config_rules</code> table in the Autonomous Database. Therefore, adding new configuration baseline rules does not require any code modifications or container redeployments.</p>
+
+  <h3>Step 4.2 — Register the Connector in ADB</h3>
+  <p>Register the connector inside the database registry by executing the INSERT script:</p>
+
+  <div class="cb">
+    <div class="cb-hdr"><span class="cb-lang">SQL — Register fusion-security-config connector</span><div class="dots"><span></span><span></span><span></span></div></div>
+    <pre><span class="kw">INSERT INTO</span> sod_connector_registry (
+    connector_id, display_name, source_type,
+    connector_class, credential_secret, config_json,
+    schedule_cron, run_mode_default, is_active
+) <span class="kw">VALUES</span> (
+    <span class="str">'fusion-security-config'</span>,
+    <span class="str">'Oracle Fusion — Security Configuration Settings'</span>,
+    <span class="str">'REST_API'</span>,
+    <span class="str">'connectors.fusion_security_config.FusionSecurityConfigConnector'</span>,
+    <span class="str">'ocid1.vaultsecret...fusion-hcm-cred'</span>,
+    <span class="fn">JSON_OBJECT</span>(
+        <span class="str">'host'</span>            <span class="kw">VALUE</span> <span class="str">'https://myco.fa.us2.oraclecloud.com'</span>,
+        <span class="str">'adb_host'</span>        <span class="kw">VALUE</span> <span class="str">'&lt;adb-private-endpoint&gt;'</span>,
+        <span class="str">'adb_service'</span>     <span class="kw">VALUE</span> <span class="str">'sodassessdb_high'</span>,
+        <span class="str">'adb_secret_ocid'</span> <span class="kw">VALUE</span> <span class="str">'ocid1.vaultsecret...adb-cred'</span>
+    ),
+    <span class="str">'45 1 * * *'</span>,   <span class="cm">-- runs at 01:45 UTC daily (before assessment at 02:00)</span>
+    <span class="str">'FULL'</span>,          <span class="cm">-- config assessment always does a full extract</span>
+    <span class="str">'Y'</span>
+);
+<span class="kw">COMMIT</span>;</pre>
+  </div>
+
+  <div class="callout green">
+    <div class="callout-title">Phase 4 Complete — Connector Checklist</div>
+    <ul class="check-list">
+      <li>Use Case A security connector registered in <code class="i">sod_connector_registry</code>.</li>
+      <li>Automatic polling triggered daily via DBMS_SCHEDULER queue messages.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     PHASE 5 — PL/SQL ASSESSMENT ENGINE
+═══════════════════════════════════════════════════════════ -->
+<div class="pg-divider" id="phase5" style="background:linear-gradient(90deg,#8B5CF6 0%,var(--navy-lt) 100%);"></div>
+<div class="step-banner" style="border-color:#8B5CF6;">
+  <div class="step-number-ring" style="background:linear-gradient(135deg,#8B5CF6,#6D28D9);">5</div>
+  <div class="step-header-body">
+    <div class="step-tag" style="color:#8B5CF6;">Phase 5 of 7</div>
+    <h2>PL/SQL Assessment Engine — Full Package Implementation</h2>
+    <div class="step-desc">The heart of Use Case A: a PL/SQL package that reads rules, fetches observed values from staging, applies comparison operators, records pass/fail findings with evidence, and updates the run summary. Every decision in the engine is documented here.</div>
+    <div class="step-why"><strong>Why PL/SQL (not Python)?</strong> The assessment engine joins rules, staging data, and prior run findings entirely within ADB. Moving all data to a Python function for comparison would require serializing and deserializing large result sets. The PL/SQL engine executes entirely in-database — no data transfer, no network hop, sub-second per rule evaluation.</div>
+  </div>
+</div>
+
+<div class="section">
+    <h3>Step 5.1 — PL/SQL Assessment Package Compilation</h3>
+  <p>The core comparative analytics engine for configuration baseline verification is implemented in the database package <code class="i">pkg_sod_assess_a</code>. Refer to the <a href="SOD_UseCases_Implementation.html" style="color:var(--uca-dk);font-weight:600;">Use Cases Reference Document</a> for the full package specification and body code.</p>
+
+  <p>Compile the package directly inside your database namespace by running the following SQLcl command:</p>
+
+  <div class="cb">
+    <div class="cb-hdr"><span class="cb-lang">Bash — Compile pkg_sod_assess_a Package</span><div class="dots"><span></span><span></span><span></span></div></div>
+    <pre># Compile the assessment engine package spec and body
+sqlcl sod_admin/"&lt;password&gt;"@sodassessdb_high @database/packages/pkg_sod_assess_a.sql</pre>
+  </div>
+
+  <div class="tw"><table>
+    <thead><tr><th>Assessment Subroutine</th><th>Execution Context</th><th>Logic &amp; Purpose</th></tr></thead>
+    <tbody>
+      <tr><td><code class="i">prc_run_assessment</code></td><td>Public Entrypoint</td><td>Loops through all active rules, resolves observed values, runs comparisons, and logs findings</td></tr>
+      <tr><td><code class="i">fn_compare</code></td><td>Internal Utility</td><td>Evaluates operators (<code class="i">EQ</code>, <code class="i">GTE</code>, <code class="i">LTE</code>, <code class="i">REGEX</code>) between observed and expected values</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="callout green">
+    <div class="callout-title">Phase 5 Complete — Assessment Engine Compiled</div>
+    <ul class="check-list">
+      <li>Assessment package compiled successfully with zero syntax errors.</li>
+      <li>Execution privileges verified and scoped to the scheduling pipeline.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     PHASE 6 — SCHEDULING & TRIGGER
+═══════════════════════════════════════════════════════════ -->
+<div class="pg-divider" id="phase6" style="background:linear-gradient(90deg,#C74634 0%,var(--navy-lt) 100%);"></div>
+<div class="step-banner" style="border-color:#C74634;">
+  <div class="step-number-ring" style="background:linear-gradient(135deg,#C74634,#991B1B);">6</div>
+  <div class="step-header-body">
+    <div class="step-tag" style="color:#C74634;">Phase 6 of 7</div>
+    <h2>Scheduling &amp; Trigger — Automated + On-Demand</h2>
+    <div class="step-desc">Wire the assessment engine into the production execution schedule. Two trigger paths: <strong>Scheduled</strong> (DBMS_SCHEDULER fires daily, connector runs at 01:45 UTC, assessment at 02:00 UTC) and <strong>Manual</strong> (REST API via OCI API Gateway for on-demand full refresh).</div>
+    <div class="step-why"><strong>Why two triggers?</strong> Scheduled runs cover the regular compliance cadence — daily or weekly, with run-over-run delta tracking. Manual triggers allow an auditor or security analyst to trigger a fresh assessment at any time without SQL access — for example, immediately after a configuration change is made, or in response to an alert. Both paths use the same OCI Queue and PL/SQL engine.</div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>Step 6.1 — The Assessment Orchestrator Procedure</h3>
+  <p>This procedure is the single entry point called by the DBMS_SCHEDULER job. It creates the run record, calls the connector (via OCI Queue message — handled by the Connector Layer), waits for staging to be populated, then calls the PL/SQL assessment engine. In production the connector and assessment are decoupled via the queue, but this procedure manages the run lifecycle.</p>
+
+  <div class="cb">
+    <div class="cb-hdr"><span class="cb-lang">SQL — prc_run_uca_assessment: Orchestrator</span><div class="dots"><span></span><span></span><span></span></div></div>
+    <pre><span class="cm">-- ── Orchestrator: called by DBMS_SCHEDULER at 02:00 UTC</span>
+<span class="cm">-- ── Assumes connector ran at 01:45 UTC and staged data is ready</span>
+<span class="kw">CREATE OR REPLACE PROCEDURE</span> prc_run_uca_assessment (
+    p_environment <span class="kw">IN VARCHAR2 DEFAULT</span> <span class="str">'PROD'</span>,
+    p_trigger     <span class="kw">IN VARCHAR2 DEFAULT</span> <span class="str">'SCHEDULED'</span>,
+    p_triggered_by <span class="kw">IN VARCHAR2 DEFAULT</span> <span class="str">'SCHEDULER'</span>
+) <span class="kw">AS</span>
+    v_run_id  <span class="kw">VARCHAR2</span>(<span class="num">100</span>) := <span class="fn">SYS_GUID</span>();
+<span class="kw">BEGIN</span>
+    <span class="cm">-- Step 1: Register the assessment run</span>
+    <span class="kw">INSERT INTO</span> sod_assessment_runs
+      (run_id, use_case, environment, ruleset_version,
+       trigger_type, triggered_by, run_mode)
+    <span class="kw">VALUES</span>
+      (v_run_id, <span class="str">'A'</span>, p_environment,
+       (<span class="kw">SELECT MAX</span>(ruleset_version) <span class="kw">FROM</span> sod_config_rules <span class="kw">WHERE</span> is_active=<span class="str">'Y'</span>),
+       p_trigger, p_triggered_by, <span class="str">'FULL'</span>);
+    <span class="kw">COMMIT</span>;
+
+    <span class="cm">-- Step 2: Confirm staging data exists for this environment</span>
+    <span class="kw">DECLARE</span>
+        v_count <span class="kw">NUMBER</span>;
+    <span class="kw">BEGIN</span>
+        <span class="kw">SELECT COUNT</span>(*) <span class="kw">INTO</span> v_count
+        <span class="kw">FROM</span>   sod_config_staging
+        <span class="kw">WHERE</span>  environment = p_environment
+        <span class="kw">AND</span>    extracted_at >= <span class="kw">SYSDATE</span> - <span class="num">1</span>;  <span class="cm">-- must be from today's connector run</span>
+
+        <span class="kw">IF</span> v_count = <span class="num">0</span> <span class="kw">THEN</span>
+            <span class="kw">RAISE_APPLICATION_ERROR</span>(-<span class="num">20001</span>,
+                <span class="str">'Staging table is empty for today — connector may not have run. Aborting assessment.'</span>);
+        <span class="kw">END IF</span>;
+    <span class="kw">END</span>;
+
+    <span class="cm">-- Step 3: Execute assessment</span>
+    pkg_sod_assess_a.<span class="fn">prc_run_assessment</span>(v_run_id, p_environment);
+
+    <span class="cm">-- Step 4: Auto-export results to Object Storage</span>
+    <span class="fn">prc_export_run_results</span>(v_run_id, <span class="str">'A'</span>);
+
+    DBMS_OUTPUT.<span class="fn">PUT_LINE</span>(<span class="str">'UC-A assessment complete. Run ID: '</span> || v_run_id);
+
+<span class="kw">EXCEPTION WHEN OTHERS THEN</span>
+    <span class="kw">UPDATE</span> sod_assessment_runs <span class="kw">SET</span> status = <span class="str">'ERROR'</span>, completed_at = <span class="kw">SYSTIMESTAMP</span>
+    <span class="kw">WHERE</span>  run_id = v_run_id;
+    <span class="kw">COMMIT</span>;
+    <span class="kw">RAISE</span>;
+<span class="kw">END</span> prc_run_uca_assessment;
+/</pre>
+  </div>
+
+  <h3>Step 6.2 — DBMS_SCHEDULER Job (Daily Automated Run)</h3>
+
+  <div class="cb">
+    <div class="cb-hdr"><span class="cb-lang">SQL — DBMS_SCHEDULER: Use Case A Daily Job</span><div class="dots"><span></span><span></span><span></span></div></div>
+    <pre><span class="cm">-- Create the daily assessment job</span>
+<span class="cm">-- Connector runs at 01:45, assessment at 02:00 — 15 min gap</span>
+<span class="kw">BEGIN</span>
+  DBMS_SCHEDULER.<span class="fn">CREATE_JOB</span>(
+    job_name        => <span class="str">'SOD_UCA_DAILY_ASSESSMENT'</span>,
+    job_type        => <span class="str">'STORED_PROCEDURE'</span>,
+    job_action      => <span class="str">'prc_run_uca_assessment'</span>,
+    start_date      => <span class="fn">SYSTIMESTAMP</span>,
+    repeat_interval => <span class="str">'FREQ=DAILY; BYHOUR=2; BYMINUTE=0'</span>,
+    end_date        => <span class="kw">NULL</span>,   <span class="cm">-- runs indefinitely</span>
+    enabled         => <span class="kw">TRUE</span>,
+    auto_drop       => <span class="kw">FALSE</span>,
+    comments        => <span class="str">'Use Case A: Security &amp; Controls Configuration Assessment — runs daily at 02:00 UTC after connector (01:45 UTC)'</span>
+  );
+<span class="kw">END</span>;
+/
+
+<span class="cm">-- Monitor scheduled jobs</span>
+<span class="kw">SELECT</span> job_name, enabled, state, last_start_date, next_run_date,
+       run_count, failure_count
+<span class="kw">FROM</span>   all_scheduler_jobs
+<span class="kw">WHERE</span>  job_name <span class="kw">LIKE</span> <span class="str">'SOD_%'</span>
+<span class="kw">ORDER BY</span> next_run_date;</pre>
+  </div>
+
+  <h3>Step 6.3 — Manual Trigger via REST API</h3>
+
+  <div class="cb">
+    <div class="cb-hdr"><span class="cb-lang">Bash — Trigger a manual Use Case A assessment run</span><div class="dots"><span></span><span></span><span></span></div></div>
+    <pre><span class="cm"># Step 6.3a: Get OCI IAM Bearer token</span>
+TOKEN=$(oci iam auth-token create \
+  --user-id $USER_OCID \
+  --description <span class="str">"sod-manual-trigger"</span> \
+  --raw-output --query <span class="str">"data.token"</span>)
+
+<span class="cm"># Step 6.3b: Trigger the Use Case A assessment (runs connector + assessment)</span>
+curl -s -X POST \
+  <span class="str">"https://api.sod.company.com/sod/v1/assessments/run"</span> \
+  -H <span class="str">"Authorization: Bearer $TOKEN"</span> \
+  -H <span class="str">"Content-Type: application/json"</span> \
+  -d <span class="str">'{
+    "useCase":     "A",
+    "environment": "PROD",
+    "triggeredBy": "security-analyst@company.com"
+  }'</span>
+
+<span class="cm"># Response (202 Accepted):</span>
+<span class="cm"># { "status": "accepted", "runId": "3A8F2C1D-...", "useCase": "A",</span>
+<span class="cm">#   "statusUrl": "/sod/v1/assessments/3A8F2C1D-.../status" }</span>
+
+<span class="cm"># Step 6.3c: Poll for completion</span>
+curl -s <span class="str">"https://api.sod.company.com/sod/v1/assessments/3A8F2C1D-.../status"</span> \
+  -H <span class="str">"Authorization: Bearer $TOKEN"</span>
+
+<span class="cm"># Response when complete:</span>
+<span class="cm"># { "status": "COMPLETE", "findingsTotal": 8, "findingsPass": 5, "findingsFail": 3,</span>
+<span class="cm">#   "passRate": 62.5, "completedAt": "2026-06-26T02:03:41Z" }</span></pre>
+  </div>
+
+  <div class="callout green">
+    <div class="callout-title">Phase 6 Complete — Scheduling Checklist</div>
+    <ul class="check-list">
+      <li>Connector scheduled at <code class="i">01:45 UTC</code> via DBMS_SCHEDULER (feeds staging)</li>
+      <li>Assessment job <code class="i">SOD_UCA_DAILY_ASSESSMENT</code> scheduled at <code class="i">02:00 UTC</code></li>
+      <li>Orchestrator procedure validates staging data freshness before running engine</li>
+      <li>Auto-export to Object Storage after each successful run</li>
+      <li>Manual REST trigger documented and testable via <code class="i">curl</code></li>
+      <li>OCI API Gateway rate-limiting: 5 req/s per client IP</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     PHASE 7 — REPORTING & VALIDATION
+═══════════════════════════════════════════════════════════ -->
+<div class="pg-divider" id="phase7" style="background:linear-gradient(90deg,#F59E0B 0%,var(--navy-lt) 100%);"></div>
+<div class="step-banner" style="border-color:#F59E0B;">
+  <div class="step-number-ring" style="background:linear-gradient(135deg,#F59E0B,#D97706);">7</div>
+  <div class="step-header-body">
+    <div class="step-tag" style="color:#F59E0B;">Phase 7 of 7</div>
+    <h2>Reporting, Export &amp; Production Validation</h2>
+    <div class="step-desc">Verify the end-to-end pipeline works correctly in production. Run the acceptance test checklist, review sample outputs, and confirm the dashboard, JSON export, and run-over-run delta are all operating as expected.</div>
+    <div class="step-why"><strong>Why a validation phase?</strong> Production go-live requires confirming that: (1) all rules are evaluating correctly, (2) evidence JSON is being captured, (3) run-over-run delta is working, (4) exports are landing in Object Storage, and (5) the APEX/BI dashboard is consuming the views correctly. This phase is the handoff checklist.</div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>Step 7.1 — Sample Production Output</h3>
+  <p>This is the expected output from a completed Use Case A run. Use this as your acceptance test baseline — all columns must be populated, severity must match the rule definition, and is_new_finding must correctly reflect whether the finding appeared in the prior run.</p>
+
+  <div class="tw"><table>
+    <thead><tr><th>Rule Code</th><th>Category</th><th>Control Name</th><th>Observed</th><th>Expected</th><th>Result</th><th>Severity</th><th>New?</th><th>Prior</th></tr></thead>
+    <tbody>
+      <tr><td>PWD-001</td><td>PASSWORD_POLICY</td><td>Minimum Password Length</td><td>8</td><td>GTE 12</td><td><span class="badge fail">FAIL</span></td><td><span class="badge high">HIGH</span></td><td>Yes</td><td>—</td></tr>
+      <tr><td>PWD-002</td><td>PASSWORD_POLICY</td><td>Uppercase Required</td><td>true</td><td>EQ true</td><td><span class="badge pass">PASS</span></td><td><span class="badge med">MEDIUM</span></td><td>No</td><td>PASS</td></tr>
+      <tr><td>PWD-003</td><td>PASSWORD_POLICY</td><td>Password Expiry (Days)</td><td>90</td><td>LTE 90</td><td><span class="badge pass">PASS</span></td><td><span class="badge high">HIGH</span></td><td>No</td><td>PASS</td></tr>
+      <tr><td>MFA-001</td><td>MFA</td><td>MFA Required for Admin Roles</td><td>true</td><td>EQ true</td><td><span class="badge pass">PASS</span></td><td><span class="badge crit">CRITICAL</span></td><td>No</td><td>PASS</td></tr>
+      <tr><td>MFA-002</td><td>MFA</td><td>MFA Enrollment Rate (%)</td><td>87</td><td>GTE 95</td><td><span class="badge fail">FAIL</span></td><td><span class="badge high">HIGH</span></td><td>Yes</td><td>PASS</td></tr>
+      <tr><td>LOCK-001</td><td>PASSWORD_POLICY</td><td>Account Lockout Max Attempts</td><td>10</td><td>LTE 5</td><td><span class="badge fail">FAIL</span></td><td><span class="badge high">HIGH</span></td><td>No</td><td>FAIL</td></tr>
+      <tr><td>SESS-001</td><td>SESSION</td><td>Idle Session Timeout (Min)</td><td>30</td><td>LTE 30</td><td><span class="badge pass">PASS</span></td><td><span class="badge med">MEDIUM</span></td><td>No</td><td>PASS</td></tr>
+      <tr><td>AUDIT-001</td><td>AUDIT</td><td>Audit Trail Enabled</td><td>true</td><td>EQ true</td><td><span class="badge pass">PASS</span></td><td><span class="badge crit">CRITICAL</span></td><td>No</td><td>PASS</td></tr>
+      <tr><td>AUDIT-002</td><td>AUDIT</td><td>Audit Log Retention (Days)</td><td>365</td><td>GTE 365</td><td><span class="badge pass">PASS</span></td><td><span class="badge high">HIGH</span></td><td>No</td><td>PASS</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Step 7.2 — Go-Live Acceptance Test Checklist</h3>
+
+  <div class="tw"><table>
+    <thead><tr><th>Test</th><th>Expected Result</th><th>Verify via</th></tr></thead>
+    <tbody>
+      <tr><td>Connector runs at 01:45 UTC</td><td><code class="i">sod_config_staging</code> populated with rows for all active rule paths</td><td><code class="i">SELECT COUNT(*) FROM sod_config_staging WHERE extracted_at > TRUNC(SYSDATE)</code></td></tr>
+      <tr><td>Assessment runs at 02:00 UTC</td><td><code class="i">sod_assessment_runs</code> has a COMPLETE row with status=COMPLETE</td><td><code class="i">SELECT * FROM v_uca_run_trend ORDER BY run_date DESC FETCH FIRST 1 ROWS ONLY</code></td></tr>
+      <tr><td>All rules evaluated</td><td>findings_total = count of active rules (no missing findings)</td><td>Compare <code class="i">findings_total</code> to <code class="i">SELECT COUNT(*) FROM sod_config_rules WHERE is_active='Y'</code></td></tr>
+      <tr><td>Evidence captured</td><td>Every FAIL finding has non-null evidence_json</td><td><code class="i">SELECT COUNT(*) FROM sod_config_findings WHERE result='FAIL' AND evidence_json IS NULL</code> → must return 0</td></tr>
+      <tr><td>Run-over-run delta</td><td>is_new_finding='Y' only for rules that changed state or have no prior run</td><td>Compare run 1 vs run 2 findings side by side</td></tr>
+      <tr><td>Export to Object Storage</td><td>JSON file in <code class="i">reports/A/YYYY/MM/DD/&lt;run_id&gt;_results.json</code></td><td>OCI Console → Object Storage → sod-reports bucket</td></tr>
+      <tr><td>DLQ alarm</td><td>No messages in DLQ for successful run</td><td>OCI Console → Queue → sod-connector-dlq → message count = 0</td></tr>
+      <tr><td>Manual trigger</td><td>202 Accepted response with run_id within 2 seconds</td><td><code class="i">curl -X POST /sod/v1/assessments/run</code></td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Step 7.3 — Developer Local Verification Walkthrough</h3>
+  <p>To verify the Use Case A assessment logic locally without fetching data from Oracle Fusion APIs directly, seed the staging table with mock data and run the PL/SQL package:</p>
+
+  <div class="cb">
+    <div class="cb-hdr"><span class="cb-lang">SQL — Seed Staging Data and Execute Engine</span><div class="dots"><span></span><span></span><span></span></div></div>
+    <pre><span class="cm">-- 1. Seed mock data in staging table</span>
+INSERT INTO sod_config_staging (run_id, config_path, config_value, raw_response, environment)
+VALUES ('RUN-LOCAL-001', '/hcmRestApi/resources/11.13.18.05/securitySettings/passwordPolicy/minLength', '8', '{"minLength": 8}', 'PROD');
+
+INSERT INTO sod_config_staging (run_id, config_path, config_value, raw_response, environment)
+VALUES ('RUN-LOCAL-001', '/hcmRestApi/resources/11.13.18.05/securitySettings/mfa/adminRequired', 'true', '{"adminRequired": true}', 'PROD');
+
+INSERT INTO sod_config_staging (run_id, config_path, config_value, raw_response, environment)
+VALUES ('RUN-LOCAL-001', '/hcmRestApi/resources/11.13.18.05/securitySettings/lockout/maxAttempts', '10', '{"maxAttempts": 10}', 'PROD');
+
+INSERT INTO sod_config_staging (run_id, config_path, config_value, raw_response, environment)
+VALUES ('RUN-LOCAL-001', '/hcmRestApi/resources/11.13.18.05/securitySettings/session/idleTimeout', '30', '{"idleTimeout": 30}', 'PROD');
+
+INSERT INTO sod_config_staging (run_id, config_path, config_value, raw_response, environment)
+VALUES ('RUN-LOCAL-001', '/hcmRestApi/resources/11.13.18.05/auditSettings/enabled', 'false', '{"enabled": false}', 'PROD');
+COMMIT;
+
+<span class="cm">-- 2. Register assessment run</span>
+INSERT INTO sod_assessment_runs (run_id, use_case, environment, trigger_type, triggered_by)
+VALUES ('RUN-LOCAL-001', 'A', 'PROD', 'MANUAL', 'dev_test');
+COMMIT;
+
+<span class="cm">-- 3. Execute assessment procedure</span>
+EXEC pkg_sod_assess_a.prc_run_assessment('RUN-LOCAL-001', 'PROD');
+
+<span class="cm">-- 4. Verify results</span>
+SELECT rule_code, result, observed_value, expected_value, severity
+FROM   sod_config_findings
+WHERE  run_id = 'RUN-LOCAL-001'
+ORDER BY rule_code;</pre>
+  </div>
+
+  <h3>Step 7.4 — APEX Dashboard Query (for BI integration)</h3>
+
+  <div class="cb">
+    <div class="cb-hdr"><span class="cb-lang">SQL — APEX / BI Dashboard Queries</span><div class="dots"><span></span><span></span><span></span></div></div>
+    <pre><span class="cm">-- ── Query 1: Executive KPI strip (latest run)</span>
+<span class="kw">SELECT</span>
+    findings_total,
+    findings_pass,
+    findings_fail,
+    findings_new,
+    <span class="fn">ROUND</span>(<span class="num">100</span> * findings_pass / <span class="fn">NULLIF</span>(findings_total,<span class="num">0</span>),<span class="num">1</span>) <span class="kw">AS</span> pass_rate_pct,
+    completed_at,
+    triggered_by
+<span class="kw">FROM</span>   v_uca_run_trend
+<span class="kw">FETCH FIRST</span> <span class="num">1</span> <span class="kw">ROWS ONLY</span>;
+
+<span class="cm">-- ── Query 2: CRITICAL + HIGH failures (action list for operations team)</span>
+<span class="kw">SELECT</span>
+    rule_code, category, control_name,
+    observed_value, expected_operator || <span class="str">' '</span> || expected_value <span class="kw">AS</span> expected,
+    severity, is_new_finding, remediation
+<span class="kw">FROM</span>   v_uca_latest_findings
+<span class="kw">WHERE</span>  result = <span class="str">'FAIL'</span>
+<span class="kw">AND</span>    severity <span class="kw">IN</span> (<span class="str">'CRITICAL'</span>, <span class="str">'HIGH'</span>)
+<span class="kw">ORDER BY</span>
+    <span class="kw">CASE</span> severity <span class="kw">WHEN</span> <span class="str">'CRITICAL'</span> <span class="kw">THEN</span> <span class="num">1</span> <span class="kw">WHEN</span> <span class="str">'HIGH'</span> <span class="kw">THEN</span> <span class="num">2</span> <span class="kw">END</span>,
+    is_new_finding <span class="kw">DESC</span>;  <span class="cm">-- new failures first</span>
+
+<span class="cm">-- ── Query 3: Trend — pass rate per week (last 12 weeks)</span>
+<span class="kw">SELECT</span>
+    <span class="fn">TRUNC</span>(completed_at, <span class="str">'IW'</span>) <span class="kw">AS</span> week_start,
+    <span class="fn">AVG</span>(pass_rate_pct)         <span class="kw">AS</span> avg_pass_rate,
+    <span class="fn">MIN</span>(pass_rate_pct)         <span class="kw">AS</span> min_pass_rate,
+    <span class="fn">COUNT</span>(*)                   <span class="kw">AS</span> runs
+<span class="kw">FROM</span>   v_uca_run_trend
+<span class="kw">WHERE</span>  completed_at >= <span class="fn">ADD_MONTHS</span>(<span class="kw">SYSDATE</span>, -<span class="num">3</span>)
+<span class="kw">GROUP BY TRUNC</span>(completed_at, <span class="str">'IW'</span>)
+<span class="kw">ORDER BY</span> week_start <span class="kw">DESC</span>;</pre>
+  </div>
+
+  <div class="callout green">
+    <div class="callout-title">Phase 7 Complete — Go-Live Checklist</div>
+    <ul class="check-list">
+      <li>Sample output validated: all 9 rules producing correct PASS/FAIL/result</li>
+      <li>Evidence JSON populated for every FAIL finding</li>
+      <li>Run-over-run delta validated across 2 test runs</li>
+      <li>Export landing in OCI Object Storage with correct naming convention</li>
+      <li>APEX/BI dashboard queries returning data correctly</li>
+      <li>DLQ alarm tested (manually published to DLQ, verified CRITICAL email)</li>
+      <li>Manual REST trigger responding correctly from OCI API Gateway</li>
+      <li>All 8 acceptance tests in Step 7.2 pass ✓</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ═══════ FINAL VERDICT ═══════ -->
+<div class="verdict">
+  <h2>Use Case A — Implementation Complete</h2>
+  <p>All seven phases of the gold-standard implementation are now in place. The platform continuously evaluates Oracle Fusion Cloud security controls against the approved baseline, captures evidence, tracks run-over-run deltas, exports machine-readable results, and alerts on failures — all automated, all auditable, all OCI-native.</p>
+  <div class="verdict-chips">
+    <div class="vchip hl">✅ OCI Infra Provisioned</div>
+    <div class="vchip hl">✅ ADB Schema Live</div>
+    <div class="vchip hl">✅ 9 Baseline Rules Seeded</div>
+    <div class="vchip hl">✅ Connector Integrated</div>
+    <div class="vchip hl">✅ PL/SQL Engine Deployed</div>
+    <div class="vchip hl">✅ Daily Schedule Running</div>
+    <div class="vchip hl">✅ Manual Trigger Available</div>
+    <div class="vchip">OCI Queue Auto-Retry</div>
+    <div class="vchip">DLQ + CRITICAL Alarm</div>
+    <div class="vchip">Object Storage Export</div>
+    <div class="vchip">APEX / BI Dashboard Ready</div>
+    <div class="vchip">Zero Hard-Coded Credentials</div>
+    <div class="vchip">Run-over-Run Delta Tracking</div>
+  </div>
+</div>
+
+<div class="doc-footer">
+  <span>Use Case A — Gold Standard Implementation Process · SoD Assessment Platform · v1.0</span>
+  <span>Oracle Cloud Infrastructure · Confidential · June 2026</span>
+</div>
+
+</body>
+</html>
